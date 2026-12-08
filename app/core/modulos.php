@@ -5,6 +5,18 @@
 
 require_once __DIR__ . '/helpers.php';
 
+// Permissões reservadas para pontos futuros; não são consultadas por can().
+const PERMISSOES_RESERVADAS = [
+    'relatorio.gerar' => ['administrador'],
+    'relatorio.exportar_csv.geral' => ['administrador'],
+    'pesquisa.criancas' => ['administrador', 'enfermeiro', 'recepcao'],
+    'pesquisa.encarregados' => ['administrador', 'enfermeiro', 'recepcao'],
+    'pesquisa.faltosos' => ['administrador', 'enfermeiro', 'recepcao'],
+    'pesquisa.stock' => ['administrador', 'enfermeiro', 'responsavel_stock'],
+    'pesquisa.utilizadores' => ['administrador'],
+    'whatsapp.preparar' => ['administrador', 'enfermeiro', 'recepcao'],
+];
+
 function conexao_app() {
     static $pdo = null;
 
@@ -37,14 +49,14 @@ function matriz_permissoes() {
         'painel.ver' => $perfis,
         'crianca.listar' => ['administrador', 'enfermeiro', 'recepcao'],
         'crianca.ver' => ['administrador', 'enfermeiro', 'recepcao'],
-        'crianca.criar' => ['administrador', 'recepcao'],
-        'crianca.editar' => ['administrador', 'recepcao'],
-        'crianca.eliminar' => ['administrador', 'recepcao'],
+        'crianca.criar' => ['recepcao'],
+        'crianca.editar' => ['recepcao'],
+        'crianca.eliminar' => ['recepcao'],
         'encarregado.listar' => ['administrador', 'enfermeiro', 'recepcao'],
-        'encarregado.criar_editar' => ['administrador', 'recepcao'],
-        'encarregado.eliminar' => ['administrador', 'recepcao'],
+        'encarregado.criar_editar' => ['recepcao'],
+        'encarregado.eliminar' => ['recepcao'],
         'atendimento.listar' => ['administrador', 'enfermeiro', 'recepcao'],
-        'atendimento.criar' => ['administrador', 'recepcao'],
+        'atendimento.criar' => ['recepcao'],
         'atendimento.iniciar' => ['enfermeiro'],
         'atendimento.cancelar' => ['recepcao'],
         'atendimento.sem_vacina' => ['recepcao'],
@@ -62,8 +74,8 @@ function matriz_permissoes() {
         'stock.movimento' => ['responsavel_stock'],
         'faltoso.listar' => ['administrador', 'enfermeiro', 'recepcao'],
         'faltoso.ver' => ['administrador', 'enfermeiro', 'recepcao'],
-        'faltoso.contacto_registar' => ['administrador', 'enfermeiro', 'recepcao'],
-        'faltoso.contacto_eliminar' => ['administrador', 'enfermeiro', 'recepcao'],
+        'faltoso.contacto_registar' => ['enfermeiro', 'recepcao'],
+        'faltoso.contacto_eliminar' => ['enfermeiro', 'recepcao'],
         'relatorio.sem_vacina' => ['administrador', 'enfermeiro', 'responsavel_stock'],
         'relatorio.vacinacoes' => ['administrador', 'enfermeiro'],
         'relatorio.stock' => ['administrador', 'responsavel_stock'],
