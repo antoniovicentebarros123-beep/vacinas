@@ -35,7 +35,11 @@ function requer_gestao() {
     if (!tem_perfil('administrador')) {
         http_response_code(403);
         header('Content-Type: text/html; charset=utf-8');
-        echo '<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Acesso negado</title></head>';
+        $baseAssets = url_publica();
+        ob_start();
+        require __DIR__ . '/../../app/views/partials/favicon.php';
+        $favicon = ob_get_clean();
+        echo '<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Acesso negado</title>' . $favicon . '</head>';
         echo '<body><main><h1>Acesso negado</h1><p>Esta área é exclusiva a administradores.</p></main></body></html>';
         exit;
     }

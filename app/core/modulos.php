@@ -34,7 +34,11 @@ function requer_perfil(...$perfis) {
     if (!tem_perfil(...$perfis)) {
         http_response_code(403);
         header('Content-Type: text/html; charset=utf-8');
-        echo '<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Acesso negado</title></head>';
+        $baseAssets = url_publica();
+        ob_start();
+        require dirname(__DIR__) . '/views/partials/favicon.php';
+        $favicon = ob_get_clean();
+        echo '<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Acesso negado</title>' . $favicon . '</head>';
         echo '<body><main><h1>Acesso negado</h1><p>O seu perfil não tem permissão para esta página.</p>';
         echo '<p><a href="' . e(url_publica() . 'painel.php') . '">Voltar ao painel</a></p></main></body></html>';
         exit;
@@ -52,7 +56,11 @@ function exigir_post_csrf() {
     if (!validate_csrf($token)) {
         http_response_code(403);
         header('Content-Type: text/html; charset=utf-8');
-        echo '<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Pedido inválido</title></head>';
+        $baseAssets = url_publica();
+        ob_start();
+        require dirname(__DIR__) . '/views/partials/favicon.php';
+        $favicon = ob_get_clean();
+        echo '<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Pedido inválido</title>' . $favicon . '</head>';
         echo '<body><main><h1>Pedido inválido</h1><p>O token de segurança é inválido ou expirou.</p></main></body></html>';
         exit;
     }

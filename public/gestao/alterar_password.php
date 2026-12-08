@@ -49,7 +49,7 @@ require __DIR__ . '/../../app/views/partials/head.php';
 ?>
 <main class="login" id="conteudo">
     <div class="login-caixa">
-        <div class="login-selo" aria-hidden="true"><?php echo icone('lock'); ?></div>
+        <div class="login-selo" aria-hidden="true"><img src="<?php echo e(url_publica()); ?>assets/img/logo.png" alt="" width="60" height="60"></div>
         <section class="login-painel" aria-labelledby="titulo-password-gestao">
             <h1 id="titulo-password-gestao">Alterar palavra-passe</h1>
             <p class="login-nome">Escolha uma nova palavra-passe com pelo menos 8 caracteres.</p>

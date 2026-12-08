@@ -13,7 +13,7 @@ require __DIR__ . '/head.php';
 <div class="aplicacao" data-menu="fechado">
     <aside class="barra-lateral" id="barra" aria-label="Menu da gestão">
         <div class="marca">
-            <div class="marca-selo" aria-hidden="true"><?php echo icone('shield-check'); ?></div>
+            <div class="marca-selo" aria-hidden="true"><img src="<?php echo e(url_publica()); ?>assets/img/logo.png" alt="" width="60" height="60"></div>
             <div>
                 <div class="marca-nome">Área restrita</div>
                 <div class="marca-posto"><?php echo e(nome_posto()); ?></div>

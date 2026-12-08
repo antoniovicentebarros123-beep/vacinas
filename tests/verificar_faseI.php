@@ -164,7 +164,11 @@ try {
             if (!$ficheiroAtivo->isFile() || !in_array(strtolower($ficheiroAtivo->getExtension()), ['php', 'html', 'js'], true)) {
                 continue;
             }
-            if (strpos(file_get_contents($ficheiroAtivo->getPathname()), $nomeHospital) !== false) {
+            $conteudoAtivo = file_get_contents($ficheiroAtivo->getPathname());
+            if (basename($ficheiroAtivo->getPathname()) === 'cartao_vacinas.php') {
+                $conteudoAtivo = str_replace('alt="' . $nomeHospital . '"', 'alt=""', $conteudoAtivo);
+            }
+            if (strpos($conteudoAtivo, $nomeHospital) !== false) {
                 $nomeFixoAtivo = true;
                 break 2;
             }

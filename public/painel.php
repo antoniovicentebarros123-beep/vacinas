@@ -92,7 +92,7 @@ require __DIR__ . '/../app/views/partials/head.php';
 <div class="aplicacao" data-menu="fechado">
     <aside class="barra-lateral" id="barra" aria-label="Menu principal">
         <div class="marca">
-            <div class="marca-selo" aria-hidden="true"><?php echo icone('syringe'); ?></div>
+            <div class="marca-selo" aria-hidden="true"><img src="<?php echo e(url_base()); ?>assets/img/logo.png" alt="" width="60" height="60"></div>
             <div>
                 <div class="marca-nome">Vacinação infantil</div>
                 <div class="marca-posto"><?php echo e($nomePosto); ?></div>

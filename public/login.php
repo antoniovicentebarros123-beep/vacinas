@@ -90,7 +90,7 @@ if (isset($_GET['redirect']) && is_string($_GET['redirect'])) {
 <main class="login" id="conteudo">
     <div class="login-caixa">
         <div class="login-selo" aria-hidden="true">
-            <?php echo icone('user'); ?>
+            <img src="<?php echo e(url_base()); ?>assets/img/logo.png" alt="" width="60" height="60">
         </div>
         
         <section class="login-painel" aria-labelledby="titulo-login">

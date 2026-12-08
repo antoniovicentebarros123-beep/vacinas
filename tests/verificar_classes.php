@@ -103,6 +103,14 @@ if (is_file($cssModulos)) {
     $cssCompleto .= $conteudoModulos . PHP_EOL;
 }
 
+$cssMarca = $raiz . '/public/assets/css/marca.css';
+verificar(is_file($cssMarca), 'CSS separado da marca existe');
+if (is_file($cssMarca)) {
+    $conteudoMarca = file_get_contents($cssMarca);
+    $cssCarregados['marca.css'] = $conteudoMarca;
+    $cssCompleto .= $conteudoMarca . PHP_EOL;
+}
+
 $cssPrevia = $raiz . '/public/assets/css/previa.css';
 verificar(is_file($cssPrevia), 'CSS de pré-visualização existe');
 if (is_file($cssPrevia)) {
@@ -121,6 +129,25 @@ foreach ($cssOrdem as $css) {
 }
 
 verificar(strpos($head, 'assets/css/modulos.css') > $posicaoAnterior, 'CSS dos módulos é ligado depois dos CSS originais');
+$posicaoModulos = strpos($head, 'assets/css/modulos.css');
+$posicaoMarca = strpos($head, 'assets/css/marca.css');
+verificar($posicaoMarca !== false && $posicaoMarca > $posicaoModulos, 'CSS da marca é ligado depois dos restantes CSS');
+
+$partialFavicons = file_get_contents($raiz . '/app/views/partials/favicon.php');
+foreach (['favicon.ico?v=1', 'favicon-32.png?v=1', 'apple-touch-icon.png?v=1', 'icon-192.png?v=1', 'icon-512.png?v=1'] as $ficheiroFavicon) {
+    verificar(strpos($partialFavicons, $ficheiroFavicon) !== false, 'Partial partilhado inclui ' . $ficheiroFavicon);
+    $nomeFicheiro = explode('?', $ficheiroFavicon, 2)[0];
+    verificar(is_file($raiz . '/public/' . $nomeFicheiro), 'Ficheiro de favicon existe: ' . $nomeFicheiro);
+}
+verificar(strpos($head, "require __DIR__ . '/favicon.php'") !== false, 'Head comum inclui o partial único de favicons');
+verificar(strpos(file_get_contents($raiz . '/public/assets/css/icones.css'), '../icons/syringe.svg') !== false, 'Ícone funcional de vacinação continua a usar a seringa Lucide');
+verificar(is_file($raiz . '/public/assets/img/logo.png'), 'Logótipo transparente principal existe');
+verificar(is_file($raiz . '/public/assets/img/logo-96.png'), 'Logótipo de 96 px existe');
+verificar(is_file($raiz . '/public/assets/img/logo-192.png'), 'Logótipo de 192 px existe');
+
+$cartao = file_get_contents($raiz . '/public/cartao_vacinas.php');
+verificar(strpos($cartao, 'alt="Centro Médico Hospitalar Maria de Fátima"') !== false, 'Logótipo impresso tem texto alternativo da instituição');
+verificar(strpos($cartao, 'cartao-documento-selo" aria-hidden') === false, 'Selo do cartão não oculta o texto alternativo');
 
 $indexOriginal = file_get_contents($raiz . '/arquivo_cloudflare/public/index.html');
 preg_match_all('/href=["\']\/assets\/css\/([^"\']+)["\']/i', $indexOriginal, $cssIndexOriginal);

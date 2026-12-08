@@ -637,3 +637,14 @@ Foram excluídos falsos positivos como `repostos` e `composto`, que não são a 
 - Testes: `tests/verificar_classes.php`, `tests/verificar_fase2.php` e fases A a I concluídos sem falhas (59, 16, 44, 57, 108, 86, 68, 89, 116 e 726 verificações, respetivamente).
 - No navegador, em 1440×900 e 390×844, foram verificados o login principal, login e área de gestão, painel e 2.ª via. Não há botão X; o menu móvel abre e fecha pelo fundo e Escape, mantém foco e `aria-expanded`, e a barra permanece visível no desktop. O nome surge no login, barra lateral, painel, gestão e cartão. Sem erros na consola.
 - Os registos temporários usados para validar as páginas autenticadas no navegador foram removidos.
+
+### Logótipo institucional e favicons — 26/11/2026
+
+- `processar_logo.py` gera os recursos com Python 3, Pillow 12.1.1 e NumPy 2.4.3, usando exclusivamente `docs/marca/logo-original.png`. Apesar da extensão PNG, o ficheiro é identificado como JPEG RGB e tem o quadriculado gravado nos píxeis.
+- A extração usa a saturação para eliminar o fundo neutro e a sombra, mantém as curvas vermelha e verde com antialias, recorta o desenho e aplica margem de 8%. Os compósitos temporários em fundo branco e escuro foram inspecionados; não apresentam quadriculado nem halo cinzento.
+- Foram criados `public/assets/img/logo.png` (512 px), `logo-96.png` e `logo-192.png`. Os ícones usam um fundo branco arredondado: `favicon.ico` (16/32/48 px), `favicon-32.png`, `apple-touch-icon.png` (180 px), `icon-192.png` e `icon-512.png`. A marca continua reconhecível a 16 e 32 px.
+- O logótipo substitui o selo institucional na aplicação, logins, gestão, alteração de palavra-passe e 2.ª via. A imagem impressa tem texto alternativo com o nome do Centro; os restantes selos são decorativos. O ícone Lucide de seringa continua funcional nos menus e cartões de vacinação.
+- `public/assets/css/marca.css` acrescenta os selos sem alterar os CSS originais. `app/views/partials/favicon.php` centraliza os favicons, incluído pelo head comum e pelas páginas de erro, com URLs locais versionados `?v=1`; a CSP permanece local e sem estilos/scripts inline.
+- `tests/verificar_classes.php` verifica os novos recursos, a ordem do CSS, o partial de favicon, o alt impresso e a permanência da seringa Lucide. `tests/verificar_faseI.php` permite o nome oficial apenas no alt obrigatório do cartão.
+- `php -l`: 81 ficheiros PHP sem erros. A verificação de classes, Fase 2, Fases A a I e sessão passou integralmente.
+- Navegador: login e barras laterais conferidos em desktop e 390×844; módulo Vacinação mantém o ícone Lucide; 2.ª via conferida com media de impressão, fundo branco e imagem carregada. Não foram observados pedidos falhados, 404 ou erros CSP. Todos os novos recursos, incluindo `public/favicon.ico`, responderam HTTP 200.

@@ -101,7 +101,7 @@ require __DIR__ . '/../app/views/partials/head.php';
 <main class="login" id="conteudo">
     <div class="login-caixa">
         <div class="login-selo" aria-hidden="true">
-            <?php echo icone('lock'); ?>
+            <img src="<?php echo e(url_base()); ?>assets/img/logo.png" alt="" width="60" height="60">
         </div>
 
         <section class="login-painel" aria-labelledby="titulo-alterar-password">

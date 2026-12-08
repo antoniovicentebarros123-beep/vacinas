@@ -49,7 +49,8 @@ export async function desenharPainel(raiz, { bd, sessao, aoSair }) {
 
   const barra = h('aside', { classe: 'barra-lateral', id: 'barra', 'aria-label': 'Menu principal' },
     h('div', { classe: 'marca' },
-      h('div', { classe: 'marca-selo', 'aria-hidden': 'true' }, icone('syringe')),
+      h('div', { classe: 'marca-selo', 'aria-hidden': 'true' },
+        h('img', { src: new URL('../../img/logo.png', import.meta.url).href, alt: '', width: '60', height: '60' })),
       h('div', {}, h('div', { classe: 'marca-nome' }, 'Vacinação infantil'), h('div', { classe: 'marca-posto' }, sessao.postoNome ?? '')),
     ),
     h('nav', { 'aria-label': 'Secções' }, menu));

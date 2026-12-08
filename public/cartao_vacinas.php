@@ -54,7 +54,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
             <h2 id="titulo-cartao">Cartão de Vacinação Infantil</h2>
             <p>2.ª via · Emitido em <?php echo e(date('d/m/Y')); ?></p>
         </div>
-        <div class="cartao-documento-selo" aria-hidden="true"><?php echo icone('syringe'); ?></div>
+        <div class="cartao-documento-selo"><img src="<?php echo e(url_base()); ?>assets/img/logo.png" alt="Centro Médico Hospitalar Maria de Fátima" width="70" height="70"></div>
     </header>
 
     <section class="cartao-documento-dados" aria-label="Dados da criança e do encarregado">

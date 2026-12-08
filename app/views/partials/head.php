@@ -23,6 +23,7 @@ header('Content-Security-Policy: default-src \'self\'; script-src \'self\'; styl
     ?>
     <title><?php echo e($tituloCompleto); ?></title>
     <meta name="theme-color" content="#0f5e73">
+    <?php require __DIR__ . '/favicon.php'; ?>
     
     <?php if (is_preview_mode()): ?>
     <meta name="robots" content="noindex, nofollow">
@@ -41,6 +42,7 @@ header('Content-Security-Policy: default-src \'self\'; script-src \'self\'; styl
     <link rel="stylesheet" href="<?php echo e($baseAssets . 'assets/css/previa.css'); ?>">
     <?php endif; ?>
     <link rel="stylesheet" href="<?php echo e(url_publica() . 'assets/css/modulos.css'); ?>">
+    <link rel="stylesheet" href="<?php echo e($baseAssets . 'assets/css/marca.css'); ?>">
 </head>
 <body>
     <?php if (is_preview_mode()): ?>
