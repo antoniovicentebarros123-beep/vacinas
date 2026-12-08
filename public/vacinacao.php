@@ -8,11 +8,11 @@ require_once __DIR__ . '/../app/core/criancas.php';
 require_once __DIR__ . '/../app/core/stock.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('enfermeiro', 'administrador');
+exigirPermissao('vacinacao.listar');
 $pdo = conexao_app();
 $atendimentos = listar_atendimentos_vacinacao($pdo);
 $termo = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
-$pesquisa = $termo !== '' && tem_perfil('enfermeiro') ? pesquisar_criancas($pdo, $termo, 1, 10) : ['registos' => []];
+$pesquisa = $termo !== '' && can(perfil_atual(), 'vacinacao.externa') ? pesquisar_criancas($pdo, $termo, 1, 10) : ['registos' => []];
 $tituloPagina = 'Vacinação';
 $menuAtual = 'vacinacao.php';
 require __DIR__ . '/../app/views/partials/modulo_inicio.php';
@@ -35,13 +35,13 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
             <tbody><?php foreach ($atendimentos as $atendimento): ?><tr>
                 <td><?php echo e($atendimento['nome']); ?></td><td><?php echo e($atendimento['numero_processo']); ?></td>
                 <td><?php echo e(data_hora_pt_simples($atendimento['iniciado_em'])); ?></td><td class="numero"><?php echo e($atendimento['vacinas_pendentes']); ?></td>
-                <td class="acoes"><a class="ligacao-acao" href="<?php echo e(url_publica() . (tem_perfil('enfermeiro') ? 'vacinacao_form.php?atendimento_id=' : 'atendimento_detalhe.php?id=') . $atendimento['id']); ?>"><?php echo tem_perfil('enfermeiro') ? 'Registar dose' : 'Consultar'; ?></a></td>
+                <td class="acoes"><a class="ligacao-acao" href="<?php echo e(url_publica() . (can(perfil_atual(), 'vacinacao.registar') ? 'vacinacao_form.php?atendimento_id=' : 'atendimento_detalhe.php?id=') . $atendimento['id']); ?>"><?php echo can(perfil_atual(), 'vacinacao.registar') ? 'Registar dose' : 'Consultar'; ?></a></td>
             </tr><?php endforeach; ?></tbody>
         </table></div>
     <?php endif; ?>
 </section>
 
-<?php if (tem_perfil('enfermeiro')): ?>
+<?php if (can(perfil_atual(), 'vacinacao.externa')): ?>
 <section class="cartao">
     <h2>Dose transcrita do cartão</h2>
     <p>Para vacinações feitas fora do posto. Não exigem atendimento, não usam lote e não alteram o stock.</p>

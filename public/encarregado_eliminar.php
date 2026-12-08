@@ -3,7 +3,7 @@ require_once __DIR__ . '/../app/core/criancas.php';
 ini_set('display_errors', config('display_errors', false) ? '1' : '0');
 iniciar_sessao_segura();
 requer_login();
-requer_perfil('recepcao');
+exigirPermissao('encarregado.eliminar');
 exigir_post_csrf();
 
 $pdo = conexao_app();

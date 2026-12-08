@@ -6,7 +6,7 @@
 require_once __DIR__ . '/../app/core/stock.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('enfermeiro', 'responsavel_stock', 'administrador');
+exigirPermissao('stock.listar');
 
 $pdo = conexao_app();
 $vacinaId = isset($_GET['vacina_id']) && is_scalar($_GET['vacina_id']) ? (int) $_GET['vacina_id'] : 0;
@@ -14,7 +14,7 @@ $termo = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
 $lotes = listar_lotes_stock($pdo, $vacinaId, $termo);
 $vacinas = listar_vacinas_stock($pdo);
 $limiares = limiares_stock($pdo);
-$podeGerir = tem_perfil('responsavel_stock');
+$podeGerir = can(perfil_atual(), 'stock.movimento');
 $totalDoses = 0;
 $alertas = 0;
 foreach ($lotes as $lote) {

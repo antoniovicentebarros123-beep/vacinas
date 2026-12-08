@@ -6,7 +6,7 @@
 require_once __DIR__ . '/../app/core/vacinacao.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('enfermeiro', 'administrador');
+exigirPermissao('vacinacao.anular');
 exigir_post_csrf();
 $pdo = conexao_app();
 $id = isset($_POST['id']) && is_scalar($_POST['id']) ? (int) $_POST['id'] : 0;

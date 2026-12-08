@@ -6,7 +6,7 @@
 require_once __DIR__ . '/../app/core/stock.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('enfermeiro', 'responsavel_stock', 'administrador');
+exigirPermissao('stock.ver_lote');
 
 $pdo = conexao_app();
 $id = isset($_GET['id']) && is_scalar($_GET['id']) ? (int) $_GET['id'] : 0;
@@ -18,7 +18,7 @@ if (!$lote) {
 $movimentos = listar_movimentos_lote($pdo, $id);
 $limiares = limiares_stock($pdo);
 $estado = estado_stock_lote($lote, $limiares);
-$podeGerir = tem_perfil('responsavel_stock');
+$podeGerir = can(perfil_atual(), 'stock.movimento');
 $tipos = ['entrada' => 'Entrada', 'saida_vacinacao' => 'Saída por vacinação', 'perda' => 'Perda', 'ajuste_mais' => 'Ajuste positivo', 'ajuste_menos' => 'Ajuste negativo'];
 $tituloPagina = 'Detalhe do lote';
 $menuAtual = 'stock.php';

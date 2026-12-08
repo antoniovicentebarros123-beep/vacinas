@@ -8,7 +8,7 @@ require_once __DIR__ . '/../app/core/criancas.php';
 require_once __DIR__ . '/../app/core/stock.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('enfermeiro');
+exigirPermissao('vacinacao.externa');
 $pdo = conexao_app();
 $criancaId = isset($_GET['crianca_id']) && is_scalar($_GET['crianca_id']) ? (int) $_GET['crianca_id'] : (int) ($_POST['crianca_id'] ?? 0);
 $crianca = $criancaId > 0 ? obter_crianca($pdo, $criancaId) : false;

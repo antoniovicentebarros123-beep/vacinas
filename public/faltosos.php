@@ -6,7 +6,7 @@
 require_once __DIR__ . '/../app/core/faltosos.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('recepcao', 'enfermeiro', 'administrador');
+exigirPermissao('faltoso.listar');
 
 $pdo = conexao_app();
 $termo = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';

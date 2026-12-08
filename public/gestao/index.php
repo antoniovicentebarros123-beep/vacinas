@@ -5,7 +5,7 @@
 
 require __DIR__ . '/inicio.php';
 
-if (sessao_ativa_e_valida() && tem_perfil('administrador')) {
+if (sessao_ativa_e_valida() && can(perfil_atual(), 'funcionario.listar')) {
     redirecionar_gestao(!empty($_SESSION['deve_mudar_password']) ? 'alterar_password.php' : 'funcionarios.php');
 }
 

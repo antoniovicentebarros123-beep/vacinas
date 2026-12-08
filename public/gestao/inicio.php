@@ -32,17 +32,7 @@ function requer_gestao() {
     if (!sessao_ativa_e_valida()) {
         redirecionar_gestao('index.php');
     }
-    if (!tem_perfil('administrador')) {
-        http_response_code(403);
-        header('Content-Type: text/html; charset=utf-8');
-        $baseAssets = url_publica();
-        ob_start();
-        require __DIR__ . '/../../app/views/partials/favicon.php';
-        $favicon = ob_get_clean();
-        echo '<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Acesso negado</title>' . $favicon . '</head>';
-        echo '<body><main><h1>Acesso negado</h1><p>Esta área é exclusiva a administradores.</p></main></body></html>';
-        exit;
-    }
+    exigirPermissao('funcionario.listar');
     $pdo = conexao_app();
     $stmt = $pdo->prepare('SELECT nome, perfil, ativo, deve_mudar_password FROM utilizadores WHERE id = ? LIMIT 1');
     $stmt->execute([(int) $_SESSION['utilizador_id']]);

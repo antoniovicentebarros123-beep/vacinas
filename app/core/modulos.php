@@ -25,6 +25,127 @@ function tem_perfil(...$perfis) {
     return in_array(perfil_atual(), $perfis, true);
 }
 
+function matriz_permissoes() {
+    $perfis = [
+        'administrador',
+        'enfermeiro',
+        'recepcao',
+        'responsavel_stock',
+    ];
+
+    $matriz = [
+        'painel.ver' => $perfis,
+        'crianca.listar' => ['administrador', 'enfermeiro', 'recepcao'],
+        'crianca.ver' => ['administrador', 'enfermeiro', 'recepcao'],
+        'crianca.criar' => ['administrador', 'recepcao'],
+        'crianca.editar' => ['administrador', 'recepcao'],
+        'crianca.eliminar' => ['administrador', 'recepcao'],
+        'encarregado.listar' => ['administrador', 'enfermeiro', 'recepcao'],
+        'encarregado.criar_editar' => ['administrador', 'recepcao'],
+        'encarregado.eliminar' => ['administrador', 'recepcao'],
+        'atendimento.listar' => ['administrador', 'enfermeiro', 'recepcao'],
+        'atendimento.criar' => ['administrador', 'recepcao'],
+        'atendimento.iniciar' => ['enfermeiro'],
+        'atendimento.cancelar' => ['recepcao'],
+        'atendimento.sem_vacina' => ['recepcao'],
+        'fila.ver' => ['administrador', 'enfermeiro'],
+        'fila.api' => ['administrador', 'enfermeiro'],
+        'disponibilidade.ver' => $perfis,
+        'vacinacao.listar' => ['administrador', 'enfermeiro'],
+        'vacinacao.registar' => ['enfermeiro'],
+        'vacinacao.externa' => ['enfermeiro'],
+        'vacinacao.anular' => ['administrador', 'enfermeiro'],
+        'stock.listar' => ['administrador', 'enfermeiro', 'responsavel_stock'],
+        'stock.ver_lote' => ['administrador', 'enfermeiro', 'responsavel_stock'],
+        'stock.criar_editar_lote' => ['responsavel_stock'],
+        'stock.movimento' => ['responsavel_stock'],
+        'faltoso.listar' => ['administrador', 'enfermeiro', 'recepcao'],
+        'faltoso.ver' => ['administrador', 'enfermeiro', 'recepcao'],
+        'faltoso.contacto_registar' => ['administrador', 'enfermeiro', 'recepcao'],
+        'faltoso.contacto_eliminar' => ['administrador', 'enfermeiro', 'recepcao'],
+        'relatorio.sem_vacina' => ['administrador', 'enfermeiro', 'responsavel_stock'],
+        'relatorio.vacinacoes' => ['administrador', 'enfermeiro'],
+        'relatorio.stock' => ['administrador', 'responsavel_stock'],
+        'relatorio.faltosos' => ['administrador', 'enfermeiro'],
+        'relatorio.auditoria' => ['administrador'],
+        'cartao.segunda_via' => ['administrador', 'enfermeiro', 'recepcao'],
+        'cartao.imprimir' => ['administrador', 'enfermeiro'],
+        'funcionario.listar' => ['administrador'],
+        'funcionario.criar' => ['administrador'],
+        'funcionario.editar' => ['administrador'],
+        'funcionario.desativar' => ['administrador'],
+        'funcionario.reativar' => ['administrador'],
+        'funcionario.repor_password' => ['administrador'],
+    ];
+
+    return $matriz;
+}
+
+function can($perfil, $permissao) {
+    $matriz = matriz_permissoes();
+    return isset($matriz[$permissao])
+        && in_array((string) $perfil, $matriz[$permissao], true);
+}
+
+function pedido_ajax() {
+    $aceite = strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? ''));
+    return strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest'
+        || strpos($aceite, 'application/json') !== false
+        || strpos((string) ($_SERVER['REQUEST_URI'] ?? ''), '/api/') !== false
+        || basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'fila.php';
+}
+
+function negar_sem_permissao($permissao) {
+    if (sessao_ativa_e_valida()) {
+        try {
+            registrar_auditoria(
+                conexao_app(),
+                'acesso',
+                0,
+                'negado',
+                'permissao',
+                null,
+                (string) $permissao
+            );
+        } catch (Throwable $e) {
+            error_log('Não foi possível auditar a tentativa de acesso negado.');
+        }
+    }
+
+    http_response_code(403);
+    if (pedido_ajax()) {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, private');
+        echo json_encode([
+            'ok' => false,
+            'erro' => 'Não tem permissão para realizar esta operação.',
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
+    header('Content-Type: text/html; charset=utf-8');
+    $favicon = '';
+    if (file_exists(dirname(__DIR__) . '/views/partials/favicon.php')) {
+        ob_start();
+        require dirname(__DIR__) . '/views/partials/favicon.php';
+        $favicon = ob_get_clean();
+    }
+    echo '<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Acesso negado</title>' . $favicon . '</head>';
+    echo '<body><main><h1>Acesso negado</h1><p>O seu perfil não tem permissão para esta página.</p>';
+    echo '<p><a href="' . e(url_publica() . 'painel.php') . '">Voltar ao painel</a></p></main></body></html>';
+    exit;
+}
+
+function exigirPermissao($permissao) {
+    if (!sessao_ativa_e_valida()) {
+        header('Location: ' . url_publica() . 'login.php');
+        exit;
+    }
+    if (!can(perfil_atual(), $permissao)) {
+        negar_sem_permissao($permissao);
+    }
+}
+
 function requer_perfil(...$perfis) {
     if (!sessao_ativa_e_valida()) {
         header('Location: ' . url_publica() . 'login.php');
@@ -32,16 +153,7 @@ function requer_perfil(...$perfis) {
     }
 
     if (!tem_perfil(...$perfis)) {
-        http_response_code(403);
-        header('Content-Type: text/html; charset=utf-8');
-        $baseAssets = url_publica();
-        ob_start();
-        require dirname(__DIR__) . '/views/partials/favicon.php';
-        $favicon = ob_get_clean();
-        echo '<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Acesso negado</title>' . $favicon . '</head>';
-        echo '<body><main><h1>Acesso negado</h1><p>O seu perfil não tem permissão para esta página.</p>';
-        echo '<p><a href="' . e(url_publica() . 'painel.php') . '">Voltar ao painel</a></p></main></body></html>';
-        exit;
+        negar_sem_permissao('perfil:' . implode(',', $perfis));
     }
 }
 
@@ -55,6 +167,15 @@ function exigir_post_csrf() {
     $token = $_POST['csrf_token'] ?? null;
     if (!validate_csrf($token)) {
         http_response_code(403);
+        if (pedido_ajax()) {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store, private');
+            echo json_encode([
+                'ok' => false,
+                'erro' => 'O pedido expirou ou o token de segurança é inválido.',
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            exit;
+        }
         header('Content-Type: text/html; charset=utf-8');
         $baseAssets = url_publica();
         ob_start();
@@ -205,11 +326,11 @@ function gerar_numero_processo(PDO $pdo) {
     return $prefixo . str_pad((string) ($sequencia + 1), 6, '0', STR_PAD_LEFT);
 }
 
-function item_menu_modulo($arquivo, $rotulo, $icone, $menuAtivo, array $perfis) {
+function item_menu_modulo($arquivo, $rotulo, $icone, $menuAtivo, $permissao) {
     // O nome do argumento evita conflito com a variável local dos layouts incluídos.
     $url = url_publica() . $arquivo;
-    if (!in_array(perfil_atual(), $perfis, true)) {
-        return '<span class="item-menu menu-sem-acesso" aria-disabled="true">' . icone($icone) . e($rotulo) . '<small>Sem acesso</small></span>';
+    if (!can(perfil_atual(), $permissao)) {
+        return '';
     }
     if (!file_exists(dirname(__DIR__, 2) . '/public/' . $arquivo)) {
         return '<span class="item-menu em-breve" aria-disabled="true">' . icone($icone) . e($rotulo) . '<small>Módulo indisponível</small></span>';

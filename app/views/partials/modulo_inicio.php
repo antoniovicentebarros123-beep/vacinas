@@ -29,12 +29,12 @@ require __DIR__ . '/head.php';
                 <li><a href="<?php echo e(url_publica() . 'painel.php'); ?>"<?php echo $menuAtual === 'painel.php' ? ' aria-current="page"' : ''; ?>>
                     <?php echo icone('layout-dashboard'); ?>Painel
                 </a></li>
-                <li><?php echo item_menu_modulo('criancas.php', 'Crianças', 'baby', $menuAtual, ['recepcao', 'enfermeiro', 'administrador']); ?></li>
-                <li><?php echo item_menu_modulo('atendimento.php', 'Atendimento', 'calendar-days', $menuAtual, ['recepcao', 'enfermeiro', 'administrador']); ?></li>
-                <li><?php echo item_menu_modulo('vacinacao.php', 'Vacinação', 'syringe', $menuAtual, ['enfermeiro', 'administrador']); ?></li>
-                <li><?php echo item_menu_modulo('faltosos.php', 'Faltosos', 'phone-call', $menuAtual, ['recepcao', 'enfermeiro', 'administrador']); ?></li>
-                <li><?php echo item_menu_modulo('stock.php', 'Stock', 'package', $menuAtual, ['enfermeiro', 'responsavel_stock', 'administrador']); ?></li>
-                <li><?php echo item_menu_modulo('relatorios.php', 'Relatórios', 'chart-column', $menuAtual, ['enfermeiro', 'responsavel_stock', 'administrador']); ?></li>
+                <li><?php echo item_menu_modulo('criancas.php', 'Crianças', 'baby', $menuAtual, 'crianca.listar'); ?></li>
+                <li><?php echo item_menu_modulo('atendimento.php', 'Atendimento', 'calendar-days', $menuAtual, 'atendimento.listar'); ?></li>
+                <li><?php echo item_menu_modulo('vacinacao.php', 'Vacinação', 'syringe', $menuAtual, 'vacinacao.listar'); ?></li>
+                <li><?php echo item_menu_modulo('faltosos.php', 'Faltosos', 'phone-call', $menuAtual, 'faltoso.listar'); ?></li>
+                <li><?php echo item_menu_modulo('stock.php', 'Stock', 'package', $menuAtual, 'stock.listar'); ?></li>
+                <li><?php echo item_menu_modulo('relatorios.php', 'Relatórios', 'chart-column', $menuAtual, 'relatorio.sem_vacina'); ?></li>
             </ul>
         </nav>
     </aside>

@@ -5,7 +5,7 @@ require_once __DIR__ . '/../app/core/faltosos.php';
 ini_set('display_errors', config('display_errors', false) ? '1' : '0');
 iniciar_sessao_segura();
 requer_login();
-requer_perfil('recepcao', 'enfermeiro', 'administrador');
+exigirPermissao('crianca.ver');
 
 $pdo = conexao_app();
 $id = max(0, (int) ($_GET['id'] ?? 0));
@@ -33,11 +33,11 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
         <?php if ((int) $crianca['ativo'] === 1 && $crianca['eliminado_em'] === null): ?>
             <a class="botao botao-secundario" href="<?php echo e(url_publica() . 'cartao_vacinas.php?id=' . $crianca['id']); ?>"><?php echo icone('file-text'); ?>2.ª via do cartão</a>
         <?php endif; ?>
-        <?php if (tem_perfil('recepcao') && (int) $crianca['ativo'] === 1 && $crianca['eliminado_em'] === null): ?>
+        <?php if (can(perfil_atual(), 'atendimento.criar') && (int) $crianca['ativo'] === 1 && $crianca['eliminado_em'] === null): ?>
             <a class="botao" href="<?php echo e(url_publica() . 'atendimento_form.php?crianca_id=' . $crianca['id']); ?>"><?php echo icone('calendar-days'); ?>Abrir atendimento</a>
             <a class="botao botao-secundario" href="<?php echo e(url_publica() . 'crianca_form.php?id=' . $crianca['id']); ?>">Editar</a>
         <?php endif; ?>
-        <?php if (tem_perfil('enfermeiro') && (int) $crianca['ativo'] === 1 && $crianca['eliminado_em'] === null): ?>
+        <?php if (can(perfil_atual(), 'vacinacao.externa') && (int) $crianca['ativo'] === 1 && $crianca['eliminado_em'] === null): ?>
             <a class="botao botao-secundario" href="<?php echo e(url_publica() . 'vacinacao_externa_form.php?crianca_id=' . $crianca['id']); ?>">Registar dose externa</a>
         <?php endif; ?>
     </div>
@@ -72,20 +72,20 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
             <dt>Morada</dt><dd><?php echo e($crianca['morada'] ?: '—'); ?></dd>
             <dt>Bairro</dt><dd><?php echo e($crianca['bairro_nome'] ?: '—'); ?></dd>
         </dl>
-        <?php if (tem_perfil('recepcao')): ?>
+        <?php if (can(perfil_atual(), 'encarregado.criar_editar')): ?>
             <hr class="separador">
             <a class="ligacao-acao" href="<?php echo e(url_publica() . 'encarregado_form.php?id=' . $crianca['encarregado_id']); ?>">Editar encarregado</a>
         <?php endif; ?>
     </article>
 </section>
 
-<?php $podeAnular = tem_perfil('enfermeiro', 'administrador'); ?>
+<?php $podeAnular = can(perfil_atual(), 'vacinacao.anular'); ?>
 <?php require __DIR__ . '/../app/views/partials/historico_vacinacao.php'; ?>
 
 <div class="aviso-clinico" role="note">Valores clínicos por validar pela equipa clínica: o cálculo é indicativo. Regras com valor NULL são ignoradas.</div>
 <?php require __DIR__ . '/../app/views/partials/calendario_pendente.php'; ?>
 
-<?php if (tem_perfil('recepcao') && (int) $crianca['ativo'] === 1 && $crianca['eliminado_em'] === null): ?>
+<?php if (can(perfil_atual(), 'crianca.eliminar') && (int) $crianca['ativo'] === 1 && $crianca['eliminado_em'] === null): ?>
     <section class="cartao">
         <h2>Eliminação lógica</h2>
         <p class="ajuda">A criança deixa de aparecer nas pesquisas e no atendimento, mas os registos e a auditoria são preservados.</p>

@@ -7,7 +7,7 @@ require_once __DIR__ . '/../app/core/criancas.php';
 require_once __DIR__ . '/../app/core/vacinacao.php';
 ini_set('display_errors', config('display_errors', false) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('recepcao', 'enfermeiro', 'administrador');
+exigirPermissao('cartao.segunda_via');
 
 $pdo = conexao_app();
 $id = isset($_GET['id']) && is_scalar($_GET['id']) ? (int) $_GET['id'] : 0;
@@ -23,7 +23,7 @@ foreach (listar_historico_crianca($pdo, $id) as $registo) {
         $historicoValido[] = $registo;
     }
 }
-$podeImprimir = tem_perfil('enfermeiro', 'administrador');
+$podeImprimir = can(perfil_atual(), 'cartao.imprimir');
 $scriptPagina = 'cartao.js';
 $tituloPagina = '2.ª via do cartão';
 $menuAtual = 'criancas.php';

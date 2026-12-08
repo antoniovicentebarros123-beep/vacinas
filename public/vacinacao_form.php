@@ -7,7 +7,7 @@ require_once __DIR__ . '/../app/core/vacinacao.php';
 require_once __DIR__ . '/../app/core/criancas.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('enfermeiro');
+exigirPermissao('vacinacao.registar');
 $pdo = conexao_app();
 $id = isset($_GET['atendimento_id']) && is_scalar($_GET['atendimento_id']) ? (int) $_GET['atendimento_id'] : (int) ($_POST['atendimento_id'] ?? 0);
 $atendimento = $id > 0 ? obter_atendimento($pdo, $id) : false;

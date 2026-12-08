@@ -107,12 +107,12 @@ require __DIR__ . '/../app/views/partials/head.php';
                         Painel
                     </a>
                 </li>
-                <li><?php if (in_array($usuarioPerfil, ['recepcao', 'enfermeiro', 'administrador'], true)): ?><a href="<?php echo e(url_publica() . 'criancas.php'); ?>"><?php echo icone('baby'); ?>Crianças</a><?php else: ?><span class="item-menu menu-sem-acesso" aria-disabled="true"><?php echo icone('baby'); ?>Crianças<small>Sem acesso</small></span><?php endif; ?></li>
-                <li><?php if (in_array($usuarioPerfil, ['recepcao', 'enfermeiro', 'administrador'], true)): ?><a href="<?php echo e(url_publica() . 'atendimento.php'); ?>"><?php echo icone('calendar-days'); ?>Atendimento</a><?php else: ?><span class="item-menu menu-sem-acesso" aria-disabled="true"><?php echo icone('calendar-days'); ?>Atendimento<small>Sem acesso</small></span><?php endif; ?></li>
-                <li><?php if (in_array($usuarioPerfil, ['enfermeiro', 'administrador'], true)): ?><a href="<?php echo e(url_publica() . 'vacinacao.php'); ?>"><?php echo icone('syringe'); ?>Vacinação</a><?php else: ?><span class="item-menu menu-sem-acesso" aria-disabled="true"><?php echo icone('syringe'); ?>Vacinação<small>Sem acesso</small></span><?php endif; ?></li>
-                <li><?php if (in_array($usuarioPerfil, ['recepcao', 'enfermeiro', 'administrador'], true)): ?><a href="<?php echo e(url_publica() . 'faltosos.php'); ?>"><?php echo icone('phone-call'); ?>Faltosos</a><?php else: ?><span class="item-menu menu-sem-acesso" aria-disabled="true"><?php echo icone('phone-call'); ?>Faltosos<small>Sem acesso</small></span><?php endif; ?></li>
-                <li><?php if (in_array($usuarioPerfil, ['enfermeiro', 'responsavel_stock', 'administrador'], true)): ?><a href="<?php echo e(url_publica() . 'stock.php'); ?>"><?php echo icone('package'); ?>Stock</a><?php else: ?><span class="item-menu menu-sem-acesso" aria-disabled="true"><?php echo icone('package'); ?>Stock<small>Sem acesso</small></span><?php endif; ?></li>
-                <li><?php if (in_array($usuarioPerfil, ['enfermeiro', 'responsavel_stock', 'administrador'], true)): ?><a href="<?php echo e(url_publica() . 'relatorios.php'); ?>"><?php echo icone('chart-column'); ?>Relatórios</a><?php else: ?><span class="item-menu menu-sem-acesso" aria-disabled="true"><?php echo icone('chart-column'); ?>Relatórios<small>Sem acesso</small></span><?php endif; ?></li>
+                <li><?php echo item_menu_modulo('criancas.php', 'Crianças', 'baby', '', 'crianca.listar'); ?></li>
+                <li><?php echo item_menu_modulo('atendimento.php', 'Atendimento', 'calendar-days', '', 'atendimento.listar'); ?></li>
+                <li><?php echo item_menu_modulo('vacinacao.php', 'Vacinação', 'syringe', '', 'vacinacao.listar'); ?></li>
+                <li><?php echo item_menu_modulo('faltosos.php', 'Faltosos', 'phone-call', '', 'faltoso.listar'); ?></li>
+                <li><?php echo item_menu_modulo('stock.php', 'Stock', 'package', '', 'stock.listar'); ?></li>
+                <li><?php echo item_menu_modulo('relatorios.php', 'Relatórios', 'chart-column', '', 'relatorio.sem_vacina'); ?></li>
             </ul>
         </nav>
     </aside>

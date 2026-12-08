@@ -7,7 +7,7 @@ require_once __DIR__ . '/../app/core/faltosos.php';
 require_once __DIR__ . '/../app/core/criancas.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('recepcao', 'enfermeiro', 'administrador');
+exigirPermissao('faltoso.ver');
 
 $pdo = conexao_app();
 $id = max(0, (int) ($_GET['id'] ?? 0));
@@ -20,7 +20,7 @@ $oportunidades = listar_oportunidades_calendario($pdo);
 $vacinacoes = listar_vacinacoes_validas_faltosos($pdo, $id);
 $calendario = calcular_estado_calendario($crianca, $oportunidades, $vacinacoes, date('Y-m-d'), faltosos_dias_aviso($pdo));
 $contactos = listar_contactos_crianca($pdo, $id);
-$podeContactar = tem_perfil('recepcao', 'enfermeiro');
+$podeContactar = can(perfil_atual(), 'faltoso.contacto_registar');
 $feitas = 0;
 foreach ($calendario as $oportunidade) if ($oportunidade['feita']) $feitas++;
 

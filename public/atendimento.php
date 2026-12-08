@@ -7,16 +7,16 @@ require __DIR__ . '/../app/core/modulos.php';
 require_once __DIR__ . '/../app/core/atendimentos.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('recepcao', 'enfermeiro', 'administrador');
+exigirPermissao('atendimento.listar');
 $pdo = conexao_app();
 $termo = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
 $pagina = isset($_GET['pagina']) && is_scalar($_GET['pagina']) ? (int) $_GET['pagina'] : 1;
 $pesquisa = $termo !== '' ? pesquisar_criancas($pdo, $termo, $pagina, 10) : null;
 $atendimentosDia = listar_atendimentos_dia($pdo);
-$fila = tem_perfil('enfermeiro', 'administrador') ? listar_fila_atendimento($pdo) : [];
+$fila = can(perfil_atual(), 'fila.ver') ? listar_fila_atendimento($pdo) : [];
 $tituloPagina = 'Atendimento';
 $menuAtual = 'atendimento.php';
-$scriptPagina = tem_perfil('enfermeiro', 'administrador') ? 'fila.js' : '';
+$scriptPagina = can(perfil_atual(), 'fila.ver') ? 'fila.js' : '';
 require __DIR__ . '/../app/views/partials/modulo_inicio.php';
 ?>
 <section class="modulo-cabecalho">
@@ -24,7 +24,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
     <div class="modulo-acoes"><a class="botao botao-secundario" href="<?php echo e(url_publica() . 'disponibilidade.php'); ?>"><?php echo icone('package'); ?>Ver disponibilidade</a></div>
 </section>
 
-<?php if (tem_perfil('recepcao')): ?>
+<?php if (can(perfil_atual(), 'atendimento.criar')): ?>
 <section class="cartao">
     <h2>Pesquisar criança</h2>
     <form class="barra-pesquisa" method="get" action="<?php echo e(url_publica() . 'atendimento.php'); ?>">
@@ -52,7 +52,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
 </section>
 <?php endif; ?>
 
-<?php if (tem_perfil('enfermeiro', 'administrador')): ?>
+<?php if (can(perfil_atual(), 'fila.ver')): ?>
 <section class="cartao">
     <div class="modulo-cabecalho"><div><h2>Fila de atendimento</h2><p>Atualização automática a cada 12 segundos.</p></div><span class="etiqueta etiqueta-aviso"><?php echo count($fila); ?> aguardando</span></div>
     <p id="filaEstado" class="fila-estado" role="status" aria-live="polite">A acompanhar a fila.</p>

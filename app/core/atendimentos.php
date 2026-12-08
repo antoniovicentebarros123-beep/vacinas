@@ -206,11 +206,11 @@ function criar_atendimento(PDO $pdo, $criancaId, array $vacinasIds, $motivo, $re
 
 function transicionar_atendimento(PDO $pdo, $id, $transicao, $motivo, $utilizadorId, $perfil) {
     $permissoes = [
-        'iniciar' => ['perfil' => 'enfermeiro', 'estado' => 'em_atendimento'],
-        'cancelado' => ['perfil' => 'recepcao', 'estado' => 'cancelado'],
-        'sem_vacina' => ['perfil' => 'recepcao', 'estado' => 'sem_vacina'],
+        'iniciar' => ['permissao' => 'atendimento.iniciar', 'estado' => 'em_atendimento'],
+        'cancelado' => ['permissao' => 'atendimento.cancelar', 'estado' => 'cancelado'],
+        'sem_vacina' => ['permissao' => 'atendimento.sem_vacina', 'estado' => 'sem_vacina'],
     ];
-    if (!isset($permissoes[$transicao]) || $perfil !== $permissoes[$transicao]['perfil']) {
+    if (!isset($permissoes[$transicao]) || !can($perfil, $permissoes[$transicao]['permissao'])) {
         throw new RuntimeException('O seu perfil não pode realizar esta transição.');
     }
     $motivo = trim($motivo);

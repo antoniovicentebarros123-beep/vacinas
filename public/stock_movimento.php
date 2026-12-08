@@ -6,7 +6,7 @@
 require_once __DIR__ . '/../app/core/stock.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('responsavel_stock');
+exigirPermissao('stock.movimento');
 exigir_post_csrf();
 
 $pdo = conexao_app();

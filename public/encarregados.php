@@ -3,7 +3,7 @@ require_once __DIR__ . '/../app/core/criancas.php';
 ini_set('display_errors', config('display_errors', false) ? '1' : '0');
 iniciar_sessao_segura();
 requer_login();
-requer_perfil('recepcao', 'enfermeiro', 'administrador');
+exigirPermissao('encarregado.listar');
 
 $pdo = conexao_app();
 $termo = (string) ($_GET['q'] ?? '');
@@ -20,7 +20,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
     </div>
     <div class="modulo-acoes">
         <a class="botao botao-secundario" href="<?php echo e(url_publica() . 'criancas.php'); ?>">Crianças</a>
-        <?php if (tem_perfil('recepcao')): ?>
+        <?php if (can(perfil_atual(), 'encarregado.criar_editar')): ?>
             <a class="botao" href="<?php echo e(url_publica() . 'encarregado_form.php'); ?>">Cadastrar encarregado</a>
         <?php endif; ?>
     </div>
@@ -53,7 +53,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
                         <td><?php echo e($encarregado['telefone_alt'] ?: '—'); ?></td>
                         <td><?php echo e($encarregado['bairro_nome'] ?: '—'); ?></td>
                         <td class="acoes">
-                            <?php if (tem_perfil('recepcao')): ?>
+                            <?php if (can(perfil_atual(), 'encarregado.criar_editar')): ?>
                                 <a class="botao botao-secundario botao-icone" href="<?php echo e(url_publica() . 'encarregado_form.php?id=' . $encarregado['id']); ?>" aria-label="Editar <?php echo e($encarregado['nome']); ?>"><?php echo icone('settings'); ?></a>
                             <?php else: ?>
                                 <span class="etiqueta etiqueta-neutra">só leitura</span>

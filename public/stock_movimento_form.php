@@ -6,7 +6,7 @@
 require_once __DIR__ . '/../app/core/stock.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('responsavel_stock');
+exigirPermissao('stock.movimento');
 
 $pdo = conexao_app();
 $loteId = isset($_GET['lote_id']) && is_scalar($_GET['lote_id']) ? (int) $_GET['lote_id'] : 0;

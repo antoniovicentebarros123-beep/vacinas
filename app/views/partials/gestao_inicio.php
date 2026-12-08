@@ -21,9 +21,11 @@ require __DIR__ . '/head.php';
         </div>
         <nav aria-label="Secções da gestão">
             <ul class="menu">
+                <?php if (can(perfil_atual(), 'funcionario.listar')): ?>
                 <li><a href="<?php echo e(url_gestao() . 'funcionarios.php'); ?>"<?php echo $menuGestao === 'funcionarios.php' ? ' aria-current="page"' : ''; ?>>
                     <?php echo icone('users'); ?>Funcionários
                 </a></li>
+                <?php endif; ?>
             </ul>
         </nav>
     </aside>

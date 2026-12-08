@@ -6,19 +6,16 @@
 require_once __DIR__ . '/../app/core/relatorios.php';
 ini_set('display_errors', config('display_errors', false) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('enfermeiro', 'responsavel_stock', 'administrador');
-
 $pdo = conexao_app();
 $perfil = perfil_atual();
-$podeAbrirCrianca = tem_perfil('recepcao', 'enfermeiro', 'administrador');
+$podeAbrirCrianca = can(perfil_atual(), 'crianca.ver');
 $tiposPermitidos = relatorios_tipos_permitidos($perfil);
 $tipoSolicitado = isset($_GET['tipo']) && is_string($_GET['tipo']) ? trim($_GET['tipo']) : '';
 $tipo = $tipoSolicitado !== '' ? $tipoSolicitado : relatorios_tipo_padrao($perfil);
 if (!relatorios_tipo_autorizado($perfil, $tipo)) {
-    http_response_code(403);
-    header('Content-Type: text/html; charset=utf-8');
-    exit('Relatório não autorizado para este perfil.');
+    negar_sem_permissao('relatorio.' . $tipo);
 }
+exigirPermissao('relatorio.' . $tipo);
 
 $erroFiltro = '';
 try {

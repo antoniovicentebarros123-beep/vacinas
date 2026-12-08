@@ -7,7 +7,7 @@ require __DIR__ . '/../app/core/modulos.php';
 require_once __DIR__ . '/../app/core/atendimentos.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('recepcao', 'enfermeiro', 'responsavel_stock', 'administrador');
+exigirPermissao('disponibilidade.ver');
 $vacinas = listar_disponibilidade_vacinas(conexao_app());
 $tituloPagina = 'Disponibilidade';
 $menuAtual = 'atendimento.php';

@@ -7,7 +7,7 @@ require __DIR__ . '/../app/core/modulos.php';
 require_once __DIR__ . '/../app/core/atendimentos.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
-requer_perfil('recepcao');
+exigirPermissao('atendimento.criar');
 $pdo = conexao_app();
 $criancaId = isset($_GET['crianca_id']) && is_scalar($_GET['crianca_id']) ? (int) $_GET['crianca_id'] : 0;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crianca_id']) && is_scalar($_POST['crianca_id'])) {
