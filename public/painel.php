@@ -4,7 +4,7 @@
  */
 
 // Iniciar sessão ANTES de qualquer coisa
-require __DIR__ . '/../app/core/helpers.php';
+require __DIR__ . '/../app/core/modulos.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
 

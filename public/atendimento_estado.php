@@ -7,18 +7,25 @@ require __DIR__ . '/../app/core/modulos.php';
 require_once __DIR__ . '/../app/core/atendimentos.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
+exigirPermissao('atendimento.transicao');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    header('Allow: POST');
+    exit;
+}
 $pdo = conexao_app();
 $id = isset($_POST['id']) && is_scalar($_POST['id']) ? (int) $_POST['id'] : 0;
 $transicao = is_string($_POST['transicao'] ?? null) ? $_POST['transicao'] : '';
 $motivo = is_string($_POST['motivo'] ?? null) ? $_POST['motivo'] : '';
-if ($transicao === 'iniciar') {
-    exigirPermissao('atendimento.iniciar');
-} elseif ($transicao === 'cancelado') {
-    exigirPermissao('atendimento.cancelar');
-} elseif ($transicao === 'sem_vacina') {
-    exigirPermissao('atendimento.sem_vacina');
-} else {
-    negar_sem_permissao('atendimento.transicao');
+if ($transicao !== '') {
+    $permissaoTransicao = [
+        'iniciar' => 'atendimento.iniciar',
+        'cancelado' => 'atendimento.cancelar',
+        'sem_vacina' => 'atendimento.sem_vacina',
+    ][$transicao] ?? null;
+    if ($permissaoTransicao !== null) {
+        exigirPermissao($permissaoTransicao);
+    }
 }
 exigir_post_csrf();
 try {

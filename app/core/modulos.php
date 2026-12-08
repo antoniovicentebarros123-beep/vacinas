@@ -48,6 +48,7 @@ function matriz_permissoes() {
         'atendimento.iniciar' => ['enfermeiro'],
         'atendimento.cancelar' => ['recepcao'],
         'atendimento.sem_vacina' => ['recepcao'],
+        'atendimento.transicao' => ['enfermeiro', 'recepcao'],
         'fila.ver' => ['administrador', 'enfermeiro'],
         'fila.api' => ['administrador', 'enfermeiro'],
         'disponibilidade.ver' => $perfis,

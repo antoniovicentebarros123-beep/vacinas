@@ -6,6 +6,8 @@
 require_once __DIR__ . '/../app/core/relatorios.php';
 ini_set('display_errors', config('display_errors', false) ? '1' : '0');
 iniciar_sessao_segura();
+requer_login();
+
 $pdo = conexao_app();
 $perfil = perfil_atual();
 $podeAbrirCrianca = can(perfil_atual(), 'crianca.ver');

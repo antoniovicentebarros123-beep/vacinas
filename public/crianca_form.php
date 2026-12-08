@@ -3,10 +3,10 @@ require_once __DIR__ . '/../app/core/criancas.php';
 ini_set('display_errors', config('display_errors', false) ? '1' : '0');
 iniciar_sessao_segura();
 requer_login();
+$id = max(0, (int) ($_GET['id'] ?? $_POST['id'] ?? 0));
 exigirPermissao($id > 0 ? 'crianca.editar' : 'crianca.criar');
 
 $pdo = conexao_app();
-$id = max(0, (int) ($_GET['id'] ?? $_POST['id'] ?? 0));
 $crianca = $id > 0 ? obter_crianca($pdo, $id) : false;
 if ($id > 0 && !$crianca) {
     http_response_code(404);

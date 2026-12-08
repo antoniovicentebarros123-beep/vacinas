@@ -6,6 +6,8 @@
 require_once __DIR__ . '/../app/core/relatorios.php';
 ini_set('display_errors', config('display_errors', false) ? '1' : '0');
 iniciar_sessao_segura();
+requer_login();
+
 $perfil = perfil_atual();
 $tipo = isset($_GET['tipo']) && is_string($_GET['tipo']) ? trim($_GET['tipo']) : relatorios_tipo_padrao($perfil);
 if (!relatorios_tipo_autorizado($perfil, $tipo)) {
