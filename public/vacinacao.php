@@ -51,7 +51,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
     </form>
     <?php if ($termo !== ''): ?>
         <?php if (!$pesquisa['registos']): ?><p class="vazio">Nenhuma criança encontrada.</p><?php else: ?>
-            <ul><?php foreach ($pesquisa['registos'] as $crianca): ?><li><a class="ligacao-acao" href="<?php echo e(url_publica() . 'vacinacao_externa_form.php?crianca_id=' . $crianca['id']); ?>">Registar dose externa de <?php echo e($crianca['nome']); ?> — <?php echo e($crianca['numero_processo']); ?></a></li><?php endforeach; ?></ul>
+            <ul><?php foreach ($pesquisa['registos'] as $crianca): ?><li><a class="ligacao-acao" href="<?php echo e(url_publica() . 'vacinacao_externa_form.php?crianca_id=' . $crianca['id']); ?>">Registar dose externa de <?php echo e($crianca['numero_processo']); ?></a></li><?php endforeach; ?></ul>
         <?php endif; ?>
     <?php endif; ?>
 </section>

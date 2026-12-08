@@ -48,7 +48,7 @@ $tituloPagina = 'Abrir atendimento';
 $menuAtual = 'atendimento.php';
 require __DIR__ . '/../app/views/partials/modulo_inicio.php';
 ?>
-<section class="modulo-cabecalho"><div><h1>Abrir atendimento</h1><p><?php echo e($crianca['nome']); ?> · <?php echo e($crianca['numero_processo']); ?></p></div></section>
+<section class="modulo-cabecalho"><div><h1>Abrir atendimento</h1><p>Processo <?php echo e($crianca['numero_processo']); ?></p></div></section>
 <section class="cartao">
     <?php foreach ($erros as $erro): ?><div class="mensagem mensagem-erro" role="alert"><?php echo e($erro); ?></div><?php endforeach; ?>
     <form method="post" action="<?php echo e(url_publica() . 'atendimento_form.php'); ?>">

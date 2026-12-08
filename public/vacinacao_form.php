@@ -47,7 +47,7 @@ $menuAtual = 'vacinacao.php';
 require __DIR__ . '/../app/views/partials/modulo_inicio.php';
 ?>
 
-<section class="modulo-cabecalho"><div><h1>Registar vacinação</h1><p><?php echo e($atendimento['nome']); ?> · Processo <?php echo e($atendimento['numero_processo']); ?></p></div><a class="botao botao-secundario" href="<?php echo e(url_publica() . 'vacinacao.php'); ?>">Voltar</a></section>
+<section class="modulo-cabecalho"><div><h1>Registar vacinação</h1><p>Processo <?php echo e($atendimento['numero_processo']); ?></p></div><a class="botao botao-secundario" href="<?php echo e(url_publica() . 'vacinacao.php'); ?>">Voltar</a></section>
 <?php if ($erros): ?><div class="mensagem mensagem-erro" role="alert"><ul><?php foreach ($erros as $erro): ?><li><?php echo e($erro); ?></li><?php endforeach; ?></ul></div><?php endif; ?>
 <?php if (!$lotes): ?><div class="mensagem mensagem-erro" role="alert">Sem stock válido nesta vacina. O responsável de stock deve verificar os lotes.</div><?php endif; ?>
 

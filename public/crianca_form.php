@@ -73,7 +73,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
         <strong>Possível duplicado.</strong> Existe uma criança ativa com o mesmo nome e data de nascimento.
         <div class="lista-acoes">
             <?php foreach ($duplicados as $duplicado): ?>
-                <a href="<?php echo e(url_publica() . 'crianca_detalhe.php?id=' . $duplicado['id']); ?>">Abrir <?php echo e($duplicado['numero_processo']); ?> — <?php echo e($duplicado['nome']); ?></a>
+                <a href="<?php echo e(url_publica() . 'crianca_detalhe.php?id=' . $duplicado['id']); ?>">Abrir <?php echo e($duplicado['numero_processo']); ?></a>
             <?php endforeach; ?>
         </div>
     </div>

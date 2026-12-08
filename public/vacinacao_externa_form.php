@@ -42,7 +42,7 @@ $menuAtual = 'vacinacao.php';
 require __DIR__ . '/../app/views/partials/modulo_inicio.php';
 ?>
 
-<section class="modulo-cabecalho"><div><h1>Dose transcrita do cartão</h1><p><?php echo e($crianca['nome']); ?> · Processo <?php echo e($crianca['numero_processo']); ?></p></div><a class="botao botao-secundario" href="<?php echo e(url_publica() . 'vacinacao.php'); ?>">Voltar</a></section>
+<section class="modulo-cabecalho"><div><h1>Dose transcrita do cartão</h1><p>Processo <?php echo e($crianca['numero_processo']); ?></p></div><a class="botao botao-secundario" href="<?php echo e(url_publica() . 'vacinacao.php'); ?>">Voltar</a></section>
 <div class="aviso-clinico" role="note">Esta dose é de origem externa: não tem atendimento nem lote e não movimenta stock.</div>
 <?php if ($erros): ?><div class="mensagem mensagem-erro" role="alert"><ul><?php foreach ($erros as $erro): ?><li><?php echo e($erro); ?></li><?php endforeach; ?></ul></div><?php endif; ?>
 <form method="POST" action="<?php echo e(url_publica() . 'vacinacao_registar.php'); ?>">
