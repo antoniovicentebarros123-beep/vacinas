@@ -89,7 +89,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
     <section class="cartao">
         <h2>Eliminação lógica</h2>
         <p class="ajuda">A criança deixa de aparecer nas pesquisas e no atendimento, mas os registos e a auditoria são preservados.</p>
-        <form method="POST" action="<?php echo e(url_publica() . 'crianca_eliminar.php'); ?>" class="acao-eliminar" data-confirm="Confirmar a eliminação lógica desta criança?">
+        <form method="POST" action="<?php echo e(url_publica() . 'crianca_eliminar.php'); ?>" class="acao-eliminar" data-confirm="Confirmar a eliminação lógica desta criança?" data-confirm-titulo="Eliminar criança" data-confirm-botao="Eliminar" data-confirm-perigo>
             <?php echo csrf_field(); ?>
             <input type="hidden" name="id" value="<?php echo e($crianca['id']); ?>">
             <button class="botao botao-perigo" type="submit">Eliminar logicamente</button>

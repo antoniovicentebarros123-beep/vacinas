@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const url = contentor.dataset.url;
     const baseDetalhe = contentor.dataset.detalhe;
     let idsConhecidos = null;
+    let falhaContinua = false;
 
     function elemento(tag, texto, classe) {
         const no = document.createElement(tag);
@@ -45,6 +46,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     async function atualizar() {
+        let mensagemErro = 'Não foi possível atualizar a fila. Nova tentativa dentro de 12 segundos.';
         try {
             const resposta = await fetch(url, {
                 credentials: 'same-origin',
@@ -52,17 +54,30 @@ document.addEventListener('DOMContentLoaded', function () {
                 headers: { 'Accept': 'application/json' }
             });
             if (!resposta.ok) {
-                throw new Error('HTTP ' + resposta.status);
+                const corpo = await resposta.json().catch(function () { return null; });
+                if (corpo && typeof corpo.erro === 'string') {
+                    mensagemErro = corpo.erro;
+                } else if (resposta.status === 401 || resposta.status === 403 || resposta.status === 419) {
+                    mensagemErro = 'A sessão expirou ou não tem permissão para consultar a fila.';
+                }
+                throw new Error(mensagemErro);
             }
             const dados = await resposta.json();
             if (!dados || !Array.isArray(dados.itens)) {
                 throw new Error('Resposta inválida');
             }
             desenhar(dados.itens);
+            falhaContinua = false;
         } catch (erro) {
             if (estado) {
-                estado.textContent = 'Não foi possível atualizar a fila. Nova tentativa dentro de 12 segundos.';
-                estado.setAttribute('role', 'alert');
+                estado.textContent = mensagemErro;
+                estado.setAttribute('role', 'status');
+            }
+            if (!falhaContinua) {
+                falhaContinua = true;
+                window.Alerta.toast('erro', mensagemErro).catch(function () {
+                    if (estado) estado.textContent = 'Não foi possível apresentar a mensagem de erro.';
+                });
             }
         }
     }

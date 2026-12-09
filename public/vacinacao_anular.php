@@ -15,6 +15,9 @@ try {
     anular_vacinacao($pdo, $id, $motivo, (int) $_SESSION['utilizador_id']);
     $vacinacao = obter_vacinacao($pdo, $id);
     redirecionar_modulo('crianca_detalhe.php?id=' . (int) $vacinacao['crianca_id'], 'aviso', 'Vacinação anulada. O stock não foi devolvido; se a dose não foi gasta, o responsável deve registar um ajuste positivo com motivo.');
+} catch (PDOException $e) {
+    error_log('Erro de base de dados ao anular vacinação: ' . $e->getMessage());
+    redirecionar_modulo('vacinacao.php', 'erro', 'Não foi possível anular a vacinação.');
 } catch (RuntimeException $e) {
     redirecionar_modulo('vacinacao.php', 'erro', $e->getMessage());
 } catch (Throwable $e) {

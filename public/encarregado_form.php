@@ -112,7 +112,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
     <section class="cartao">
         <h2>Eliminação lógica</h2>
         <p class="ajuda">Só é permitida quando o encarregado não tem crianças ativas. Os registos são preservados.</p>
-        <form method="POST" action="<?php echo e(url_publica() . 'encarregado_eliminar.php'); ?>" class="acao-eliminar" data-confirm="Confirmar a eliminação lógica deste encarregado?">
+        <form method="POST" action="<?php echo e(url_publica() . 'encarregado_eliminar.php'); ?>" class="acao-eliminar" data-confirm="Confirmar a eliminação lógica deste encarregado?" data-confirm-titulo="Eliminar encarregado" data-confirm-botao="Eliminar" data-confirm-perigo>
             <?php echo csrf_field(); ?>
             <input type="hidden" name="id" value="<?php echo e($id); ?>">
             <button class="botao botao-perigo" type="submit">Eliminar logicamente</button>

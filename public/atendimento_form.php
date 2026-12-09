@@ -36,6 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $id = criar_atendimento($pdo, $criancaId, $selecionadas, $motivo, (int) $_SESSION['utilizador_id']);
         redirecionar_modulo('atendimento_detalhe.php?id=' . $id, 'sucesso', 'Atendimento aberto.');
+    } catch (PDOException $e) {
+        error_log('Erro de base de dados ao abrir atendimento: ' . $e->getMessage());
+        $erros[] = 'Não foi possível abrir o atendimento. Tente novamente.';
     } catch (RuntimeException $e) {
         $erros[] = $e->getMessage();
     } catch (Throwable $e) {

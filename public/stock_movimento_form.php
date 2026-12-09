@@ -29,7 +29,7 @@ $tipos = ['entrada' => 'Entrada', 'perda' => 'Perda', 'ajuste_mais' => 'Ajuste p
     <a class="botao botao-secundario" href="<?php echo e(url_publica() . 'stock.php'); ?>">Voltar ao stock</a>
 </section>
 
-<form method="POST" action="<?php echo e(url_publica() . 'stock_movimento.php'); ?>">
+<form method="POST" action="<?php echo e(url_publica() . 'stock_movimento.php'); ?>" data-confirm-stock data-confirm-titulo="Confirmar movimento de stock" data-confirm-botao="Registar movimento" data-confirm-perigo>
     <?php echo csrf_field(); ?>
     <section class="cartao">
         <div class="grelha-formulario">
@@ -39,7 +39,7 @@ $tipos = ['entrada' => 'Entrada', 'perda' => 'Perda', 'ajuste_mais' => 'Ajuste p
                     <option value="">Selecione um lote</option>
                     <?php foreach ($lotes as $item): ?>
                         <?php $estado = estado_stock_lote($item, $limiares); ?>
-                        <option value="<?php echo e($item['id']); ?>"<?php echo $loteId === (int) $item['id'] ? ' selected' : ''; ?>>
+                        <option value="<?php echo e($item['id']); ?>" data-vacina="<?php echo e($item['vacina_nome']); ?>"<?php echo $loteId === (int) $item['id'] ? ' selected' : ''; ?>>
                             <?php echo e($item['vacina_nome'] . ' — ' . $item['numero_lote'] . ' — ' . max(0, (int) $item['saldo_atual']) . ' doses — ' . $estado['rotulo']); ?>
                         </option>
                     <?php endforeach; ?>

@@ -32,6 +32,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $novoId = criar_lote_stock($pdo, $dados, (int) $_SESSION['utilizador_id']);
             redirecionar_modulo('stock_lote_detalhe.php?id=' . $novoId, 'sucesso', 'Lote criado. A entrada inicial foi registada como movimento.');
+        } catch (PDOException $e) {
+            error_log('Erro de base de dados ao gravar lote: ' . $e->getMessage());
+            $erros[] = 'Não foi possível gravar o lote. Tente novamente.';
         } catch (RuntimeException $e) {
             $erros[] = $e->getMessage();
         } catch (Throwable $e) {

@@ -34,6 +34,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $resultado = registrar_vacinacao_posto($pdo, $id, $_POST, (int) $_SESSION['utilizador_id']);
             redirecionar_modulo('crianca_detalhe.php?id=' . $atendimento['crianca_id'], 'sucesso', $resultado['concluido'] ? 'Vacinação registada e atendimento concluído.' : 'Vacinação registada. O atendimento continua em curso para as restantes vacinas.');
+        } catch (PDOException $e) {
+            error_log('Erro de base de dados ao registar vacinação: ' . $e->getMessage());
+            $erros[] = 'Não foi possível registar a vacinação. Tente novamente.';
         } catch (RuntimeException $e) {
             $erros[] = $e->getMessage();
         } catch (Throwable $e) {

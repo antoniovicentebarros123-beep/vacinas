@@ -20,7 +20,7 @@
                     <td><?php if ($registo['anulacao_id'] !== null): ?><span class="etiqueta etiqueta-erro">Anulada</span><?php else: ?><span class="etiqueta etiqueta-sucesso">Válida</span><?php endif; ?></td>
                     <td><?php if ($registo['anulacao_id'] !== null): ?><?php echo e('Motivo: ' . $registo['anulacao_motivo'] . ' · Por: ' . $registo['anulada_por']); ?><?php else: ?><?php echo e($registo['observacoes'] ?: '—'); ?><?php endif; ?></td>
                     <?php if (!empty($podeAnular)): ?><td class="acoes"><?php if ($registo['anulacao_id'] === null): ?>
-                        <form method="POST" action="<?php echo e(url_publica() . 'vacinacao_anular.php'); ?>" class="formulario-inline" data-confirm="Confirma a anulação? O stock não será devolvido automaticamente.">
+                        <form method="POST" action="<?php echo e(url_publica() . 'vacinacao_anular.php'); ?>" class="formulario-inline" data-confirm="Confirma a anulação? O stock não será devolvido automaticamente." data-confirm-titulo="Anular vacinação" data-confirm-botao="Anular" data-confirm-perigo data-confirm-motivo-obrigatorio>
                             <?php echo csrf_field(); ?><input type="hidden" name="id" value="<?php echo e($registo['id']); ?>">
                             <div class="campo"><label for="motivo_<?php echo e($registo['id']); ?>">Motivo obrigatório</label><textarea id="motivo_<?php echo e($registo['id']); ?>" name="motivo" required maxlength="2000"></textarea></div>
                             <button class="botao botao-perigo" type="submit">Anular</button>

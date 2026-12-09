@@ -82,7 +82,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
                     <td><?php echo e($contacto['notas'] ?: '—'); ?></td>
                     <td><?php echo e($contacto['registado_por'] ?: '—'); ?></td>
                     <?php if ($podeContactar): ?><td class="acoes">
-                        <form method="POST" action="<?php echo e(url_publica() . 'faltoso_contacto_eliminar.php'); ?>" class="formulario-inline" data-confirm="Confirmar a eliminação lógica deste contacto?">
+                        <form method="POST" action="<?php echo e(url_publica() . 'faltoso_contacto_eliminar.php'); ?>" class="formulario-inline" data-confirm="Confirmar a eliminação lógica deste contacto?" data-confirm-titulo="Eliminar contacto" data-confirm-botao="Eliminar" data-confirm-perigo>
                             <?php echo csrf_field(); ?><input type="hidden" name="id" value="<?php echo e($contacto['id']); ?>">
                             <button class="botao botao-perigo" type="submit">Eliminar</button>
                         </form>

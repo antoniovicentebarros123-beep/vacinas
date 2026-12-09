@@ -38,6 +38,7 @@ header('Content-Security-Policy: default-src \'self\'; script-src \'self\'; styl
     <link rel="stylesheet" href="<?php echo e($baseAssets . 'assets/css/paginas/login.css'); ?>">
     <link rel="stylesheet" href="<?php echo e($baseAssets . 'assets/css/paginas/painel.css'); ?>">
     <link rel="stylesheet" href="<?php echo e($baseAssets . 'assets/css/impressao.css'); ?>" media="print">
+    <link rel="stylesheet" href="<?php echo e($baseAssets . 'assets/vendor/sweetalert2/sweetalert2.min.css'); ?>">
     <?php if (is_preview_mode()): ?>
     <link rel="stylesheet" href="<?php echo e($baseAssets . 'assets/css/previa.css'); ?>">
     <?php endif; ?>

@@ -59,6 +59,7 @@ try {
     }
     
 } catch (PDOException $e) {
-    echo "❌ Erro: " . $e->getMessage() . "<br>";
+    error_log('Erro de base de dados na criação inicial do administrador: ' . $e->getMessage());
+    echo "❌ Não foi possível criar o administrador.<br>";
 }
 ?>

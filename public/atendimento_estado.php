@@ -31,6 +31,9 @@ exigir_post_csrf();
 try {
     transicionar_atendimento($pdo, $id, $transicao, $motivo, (int) $_SESSION['utilizador_id'], perfil_atual());
     redirecionar_modulo('atendimento_detalhe.php?id=' . $id, 'sucesso', 'Estado do atendimento atualizado.');
+} catch (PDOException $e) {
+    error_log('Erro de base de dados na transição de atendimento: ' . $e->getMessage());
+    redirecionar_modulo('atendimento.php', 'erro', 'Não foi possível atualizar o atendimento.');
 } catch (RuntimeException $e) {
     redirecionar_modulo('atendimento_detalhe.php?id=' . $id, 'erro', $e->getMessage());
 } catch (Throwable $e) {

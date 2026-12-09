@@ -18,6 +18,9 @@ if (!$contacto) {
 try {
     eliminar_contacto_faltoso_logica($pdo, $id, (int) $_SESSION['utilizador_id']);
     redirecionar_modulo('faltoso_detalhe.php?id=' . (int) $contacto['crianca_id'], 'sucesso', 'Contacto eliminado logicamente. O registo foi preservado.');
+} catch (PDOException $e) {
+    error_log('Erro de base de dados ao eliminar contacto de faltoso: ' . $e->getMessage());
+    redirecionar_modulo('faltoso_detalhe.php?id=' . (int) $contacto['crianca_id'], 'erro', 'Não foi possível eliminar o contacto.');
 } catch (RuntimeException $e) {
     redirecionar_modulo('faltoso_detalhe.php?id=' . (int) $contacto['crianca_id'], 'erro', $e->getMessage());
 } catch (Throwable $e) {

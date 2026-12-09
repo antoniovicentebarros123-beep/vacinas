@@ -45,5 +45,6 @@ require __DIR__ . '/head.php';
         </header>
         <main class="conteudo" id="conteudo" tabindex="-1">
             <?php foreach (mensagens_modulo() as $mensagem): ?>
-                <div class="mensagem mensagem-<?php echo e($mensagem['tipo']); ?>" role="alert"><?php echo e($mensagem['texto']); ?></div>
+                <?php $tipoMensagem = in_array($mensagem['tipo'], ['sucesso', 'erro', 'aviso'], true) ? $mensagem['tipo'] : 'aviso'; ?>
+                <div class="mensagem mensagem-<?php echo e($tipoMensagem); ?>" data-flash data-flash-tipo="<?php echo e($tipoMensagem); ?>" role="<?php echo $tipoMensagem === 'erro' ? 'alert' : 'status'; ?>" aria-live="<?php echo $tipoMensagem === 'erro' ? 'assertive' : 'polite'; ?>"><?php echo e($mensagem['texto']); ?></div>
             <?php endforeach; ?>

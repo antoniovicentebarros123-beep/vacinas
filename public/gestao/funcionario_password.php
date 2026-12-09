@@ -14,6 +14,9 @@ try {
     $temporaria = repor_password_funcionario($pdo, $id, (int) $_SESSION['utilizador_id']);
     $_SESSION['senha_temporaria_gestao'] = ['id' => $id, 'valor' => $temporaria];
     redirecionar_gestao('funcionarios.php', 'sucesso', 'Palavra-passe reposta. A temporária aparece abaixo uma única vez.');
+} catch (PDOException $e) {
+    error_log('Erro de base de dados ao repor palavra-passe: ' . $e->getMessage());
+    redirecionar_gestao('funcionarios.php', 'erro', 'Não foi possível repor a palavra-passe.');
 } catch (RuntimeException $e) {
     redirecionar_gestao('funcionarios.php', 'erro', $e->getMessage());
 } catch (Throwable $e) {

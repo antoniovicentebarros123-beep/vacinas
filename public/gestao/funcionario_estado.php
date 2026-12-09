@@ -14,6 +14,9 @@ if ($id <= 0 || !in_array($ativo, [0, 1], true)) {
 try {
     alterar_estado_funcionario($pdo, $id, $ativo, (int) $_SESSION['utilizador_id']);
     redirecionar_gestao('funcionarios.php', 'sucesso', $ativo === 1 ? 'Conta reativada.' : 'Conta desativada. O registo foi preservado.');
+} catch (PDOException $e) {
+    error_log('Erro de base de dados ao alterar estado de funcionário: ' . $e->getMessage());
+    redirecionar_gestao('funcionarios.php', 'erro', 'Não foi possível alterar o estado da conta.');
 } catch (RuntimeException $e) {
     redirecionar_gestao('funcionarios.php', 'erro', $e->getMessage());
 } catch (Throwable $e) {

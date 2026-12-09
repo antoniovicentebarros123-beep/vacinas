@@ -29,6 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             registrar_vacinacao_externa($pdo, $criancaId, $_POST, (int) $_SESSION['utilizador_id']);
             redirecionar_modulo('crianca_detalhe.php?id=' . $criancaId, 'sucesso', 'Dose externa registada. O stock não foi alterado.');
+        } catch (PDOException $e) {
+            error_log('Erro de base de dados ao registar dose externa: ' . $e->getMessage());
+            $erros[] = 'Não foi possível registar a dose externa.';
         } catch (RuntimeException $e) {
             $erros[] = $e->getMessage();
         } catch (Throwable $e) {

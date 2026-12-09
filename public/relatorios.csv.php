@@ -18,6 +18,11 @@ exigirPermissao('relatorio.' . $tipo);
 try {
     $filtros = normalizar_filtros_relatorio($_GET, $tipo);
     $linhas = obter_linhas_relatorio(conexao_app(), $tipo, $filtros);
+} catch (PDOException $e) {
+    error_log('Erro de base de dados na exportação de relatório: ' . $e->getMessage());
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('Não foi possível gerar a exportação.');
 } catch (RuntimeException $e) {
     http_response_code(400);
     header('Content-Type: text/plain; charset=utf-8');

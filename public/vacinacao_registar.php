@@ -21,6 +21,9 @@ try {
     if ($origem !== 'externa') throw new RuntimeException('Origem de vacinação inválida.');
     registrar_vacinacao_externa($pdo, $criancaId, $_POST, (int) $_SESSION['utilizador_id']);
     redirecionar_modulo('crianca_detalhe.php?id=' . $criancaId, 'sucesso', 'Dose externa registada sem alterar o stock.');
+} catch (PDOException $e) {
+    error_log('Erro de base de dados no registo de vacinação: ' . $e->getMessage());
+    redirecionar_modulo('vacinacao.php', 'erro', 'Não foi possível registar a vacinação. Verifique o stock e tente novamente.');
 } catch (RuntimeException $e) {
     redirecionar_modulo($origem === 'externa' ? 'vacinacao_externa_form.php?crianca_id=' . $criancaId : 'vacinacao.php', 'erro', $e->getMessage());
 } catch (Throwable $e) {

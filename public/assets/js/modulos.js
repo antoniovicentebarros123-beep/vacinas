@@ -57,11 +57,54 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    document.querySelectorAll('form[data-confirm]').forEach(function (formulario) {
+    document.querySelectorAll('form[data-confirm], form[data-confirm-stock]').forEach(function (formulario) {
         formulario.addEventListener('submit', function (evento) {
-            if (!window.confirm(formulario.dataset.confirm)) {
-                evento.preventDefault();
+            if (formulario.dataset.confirmada === 'true') {
+                delete formulario.dataset.confirmada;
+                return;
             }
+
+            evento.preventDefault();
+            if (!formulario.checkValidity()) {
+                formulario.reportValidity();
+                return;
+            }
+            if (formulario.dataset.confirmacaoPendente === 'true') return;
+            formulario.dataset.confirmacaoPendente = 'true';
+
+            let texto = formulario.dataset.confirm;
+            if (formulario.hasAttribute('data-confirm-stock')) {
+                const lote = formulario.elements.lote_id.selectedOptions[0];
+                const tipo = formulario.elements.tipo.selectedOptions[0];
+                const quantidade = formulario.elements.quantidade.value;
+                texto = 'Vacina: ' + lote.dataset.vacina
+                    + '. Tipo: ' + tipo.textContent.trim()
+                    + '. Quantidade: ' + quantidade + ' dose(s).';
+            }
+
+            Promise.resolve().then(function () {
+                return window.Alerta.confirmar({
+                    titulo: formulario.dataset.confirmTitulo || 'Confirmar acção',
+                    texto: texto || '',
+                    textoConfirmar: formulario.dataset.confirmBotao || 'Confirmar',
+                    motivoObrigatorio: formulario.hasAttribute('data-confirm-motivo-obrigatorio'),
+                    perigo: formulario.hasAttribute('data-confirm-perigo')
+                });
+            }).then(function (confirmado) {
+                if (confirmado) {
+                    formulario.dataset.confirmada = 'true';
+                    formulario.submit();
+                }
+            }).catch(function (erro) {
+                console.error('Não foi possível apresentar a confirmação.', erro);
+                if (window.Swal) {
+                    window.Alerta.erro('Não foi possível apresentar a confirmação.').catch(function (erroAlerta) {
+                        console.error('Não foi possível apresentar o erro da confirmação.', erroAlerta);
+                    });
+                }
+            }).finally(function () {
+                delete formulario.dataset.confirmacaoPendente;
+            });
         });
     });
 
