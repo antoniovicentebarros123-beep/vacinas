@@ -9,11 +9,8 @@ require_once __DIR__ . '/helpers.php';
 const PERMISSOES_RESERVADAS = [
     'relatorio.gerar' => ['administrador'],
     'relatorio.exportar_csv.geral' => ['administrador'],
-    'pesquisa.criancas' => ['administrador', 'enfermeiro', 'recepcao'],
-    'pesquisa.encarregados' => ['administrador', 'enfermeiro', 'recepcao'],
     'pesquisa.faltosos' => ['administrador', 'enfermeiro', 'recepcao'],
     'pesquisa.stock' => ['administrador', 'enfermeiro', 'responsavel_stock'],
-    'pesquisa.utilizadores' => ['administrador'],
     'whatsapp.preparar' => ['administrador', 'enfermeiro', 'recepcao'],
 ];
 
@@ -48,11 +45,13 @@ function matriz_permissoes() {
     $matriz = [
         'painel.ver' => $perfis,
         'crianca.listar' => ['administrador', 'enfermeiro', 'recepcao'],
+        'pesquisa.criancas' => ['administrador', 'enfermeiro', 'recepcao'],
         'crianca.ver' => ['administrador', 'enfermeiro', 'recepcao'],
         'crianca.criar' => ['recepcao'],
         'crianca.editar' => ['recepcao'],
         'crianca.eliminar' => ['recepcao'],
         'encarregado.listar' => ['administrador', 'enfermeiro', 'recepcao'],
+        'pesquisa.encarregados' => ['administrador', 'enfermeiro', 'recepcao'],
         'encarregado.criar_editar' => ['recepcao'],
         'encarregado.eliminar' => ['recepcao'],
         'atendimento.listar' => ['administrador', 'enfermeiro', 'recepcao'],
@@ -84,6 +83,7 @@ function matriz_permissoes() {
         'cartao.segunda_via' => ['administrador', 'enfermeiro', 'recepcao'],
         'cartao.imprimir' => ['administrador', 'enfermeiro'],
         'funcionario.listar' => ['administrador'],
+        'pesquisa.utilizadores' => ['administrador'],
         'funcionario.criar' => ['administrador'],
         'funcionario.editar' => ['administrador'],
         'funcionario.desativar' => ['administrador'],

@@ -14,6 +14,7 @@
 </form>
 
 <script src="<?php echo e(url_publica() . 'assets/js/modulos.js'); ?>"></script>
+<script src="<?php echo e(url_publica() . 'assets/js/pesquisa-dinamica.js'); ?>"></script>
 <?php if (!empty($scriptPagina)): ?>
 <script src="<?php echo e(url_publica() . 'assets/js/' . $scriptPagina); ?>"></script>
 <?php endif; ?>

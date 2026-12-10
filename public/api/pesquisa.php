@@ -1,0 +1,86 @@
+<?php
+/**
+ * Endpoint de pesquisa dinâmica. GET apenas; os módulos são uma lista branca.
+ */
+
+require_once __DIR__ . '/../../app/core/pesquisa.php';
+ini_set('display_errors', '0');
+header('Referrer-Policy: same-origin');
+
+function pesquisa_responder_erro($estado, $mensagem) {
+    http_response_code($estado);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, private');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: same-origin');
+    echo json_encode(['ok' => false, 'erro' => $mensagem], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+$modulo = isset($_GET['modulo']) && is_string($_GET['modulo']) ? $_GET['modulo'] : '';
+$modulos = pesquisa_modulos();
+if (!isset($modulos[$modulo])) {
+    pesquisa_responder_erro(400, 'Módulo de pesquisa inválido.');
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    header('Allow: GET');
+    pesquisa_responder_erro(405, 'Este endpoint aceita apenas pedidos GET.');
+}
+
+if ($modulo === 'utilizadores') {
+    session_name('VACINAS_GESTAO');
+}
+iniciar_sessao_segura();
+if (!sessao_ativa_e_valida()) {
+    pesquisa_responder_erro(401, 'A sessão expirou. Inicie sessão novamente.');
+}
+
+if ($modulo === 'utilizadores') {
+    try {
+        $stmt = conexao_app()->prepare('SELECT perfil, ativo FROM utilizadores WHERE id = ? LIMIT 1');
+        $stmt->execute([(int) $_SESSION['utilizador_id']]);
+        $conta = $stmt->fetch();
+        if (!$conta || (int) $conta['ativo'] !== 1) {
+            destruir_sessao();
+            pesquisa_responder_erro(401, 'A sessão expirou. Inicie sessão novamente.');
+        }
+        $_SESSION['utilizador_perfil'] = (string) $conta['perfil'];
+    } catch (Throwable $erro) {
+        error_log('Não foi possível validar a sessão de gestão no endpoint de pesquisa.');
+        pesquisa_responder_erro(500, 'Não foi possível concluir a pesquisa.');
+    }
+}
+
+exigirPermissao($modulos[$modulo]['permissao']);
+$termo = $_GET['q'] ?? null;
+if (!pesquisa_exigir_termo($termo)) {
+    pesquisa_responder_erro(400, 'Indique pelo menos dois caracteres ou um número de processo.');
+}
+
+try {
+    $resultado = pesquisa_executar(conexao_app(), $modulo, trim($termo), 50);
+    $itens = $resultado['itens'];
+    $nivelBufferInicial = ob_get_level();
+    ob_start();
+    if (!$itens) {
+        $colspan = $modulos[$modulo]['colspan'];
+        echo '<tr><td class="vazio" colspan="' . (int) $colspan . '">' . e($modulos[$modulo]['vazio']) . '</td></tr>';
+    } else {
+        pesquisa_renderizar_linhas($modulo, $itens, $modulos[$modulo]['vazio']);
+    }
+    $fragmento = ob_get_clean();
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store, private');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: same-origin');
+    header('X-Resultado-Total: ' . (int) $resultado['total']);
+    header('X-Resultado-Mostrado: ' . count($itens));
+    header('X-Resultado-Tem-Mais: ' . ((int) $resultado['total'] > count($itens) ? '1' : '0'));
+    echo $fragmento;
+} catch (Throwable $erro) {
+    while (isset($nivelBufferInicial) && ob_get_level() > $nivelBufferInicial) {
+        ob_end_clean();
+    }
+    error_log('Erro ao executar pesquisa dinâmica no módulo ' . $modulo . '.');
+    pesquisa_responder_erro(500, 'Não foi possível concluir a pesquisa.');
+}

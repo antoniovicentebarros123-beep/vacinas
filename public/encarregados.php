@@ -27,7 +27,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
 </section>
 
 <section class="cartao">
-    <form method="GET" class="barra-pesquisa">
+    <form method="GET" class="barra-pesquisa" data-pesquisa="encarregados" data-pesquisa-api="<?php echo e(url_publica() . 'api/pesquisa.php'); ?>" data-pesquisa-alvo="#pesquisa-encarregados" data-pesquisa-contador="#pesquisa-encarregados-contador" data-pesquisa-estado="#pesquisa-encarregados-estado">
         <div class="campo">
             <label for="q">Pesquisar por nome ou telefone</label>
             <input type="search" id="q" name="q" value="<?php echo e($termo); ?>" maxlength="100">
@@ -35,36 +35,25 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
         <button class="botao" type="submit">Pesquisar</button>
         <?php if ($termo !== ''): ?><a class="botao botao-secundario" href="<?php echo e(url_publica() . 'encarregados.php'); ?>">Limpar</a><?php endif; ?>
     </form>
+    <p id="pesquisa-encarregados-estado" role="status" aria-live="polite"></p>
 </section>
 
 <section class="cartao">
-    <?php if (!$encarregados): ?>
-        <div class="vazio">Nenhum encarregado encontrado.</div>
-    <?php else: ?>
-        <div class="tabela-container">
-            <table class="tabela">
-                <thead><tr><th>Nome</th><th>Parentesco</th><th>Telefone</th><th>Alternativo</th><th>Bairro</th><th class="acoes">Ações</th></tr></thead>
-                <tbody>
+    <p id="pesquisa-encarregados-contador" aria-live="polite"><?php echo count($encarregados); ?> encarregado(s) apresentado(s).</p>
+    <div class="tabela-container">
+        <table class="tabela">
+            <thead><tr><th>Nome</th><th>Parentesco</th><th>Telefone</th><th>Alternativo</th><th>Bairro</th><th class="acoes">Ações</th></tr></thead>
+            <tbody id="pesquisa-encarregados">
+                <?php if (!$encarregados): ?>
+                    <tr><td class="vazio" colspan="6">Nenhum encarregado encontrado.</td></tr>
+                <?php else: ?>
                 <?php foreach ($encarregados as $encarregado): ?>
-                    <tr>
-                        <td><?php echo e($encarregado['nome']); ?></td>
-                        <td><?php echo e($encarregado['parentesco']); ?></td>
-                        <td><?php echo e($encarregado['telefone']); ?></td>
-                        <td><?php echo e($encarregado['telefone_alt'] ?: '—'); ?></td>
-                        <td><?php echo e($encarregado['bairro_nome'] ?: '—'); ?></td>
-                        <td class="acoes">
-                            <?php if (can(perfil_atual(), 'encarregado.criar_editar')): ?>
-                                <a class="botao botao-secundario botao-icone" href="<?php echo e(url_publica() . 'encarregado_form.php?id=' . $encarregado['id']); ?>" aria-label="Editar <?php echo e($encarregado['nome']); ?>"><?php echo icone('settings'); ?></a>
-                            <?php else: ?>
-                                <span class="etiqueta etiqueta-neutra">só leitura</span>
-                            <?php endif; ?>
-                        </td>
-                    </tr>
+                    <?php require __DIR__ . '/../app/views/partials/pesquisa_encarregado_linha.php'; ?>
                 <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endif; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
 </section>
 
 <?php require __DIR__ . '/../app/views/partials/modulo_fim.php'; ?>

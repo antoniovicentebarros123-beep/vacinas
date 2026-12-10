@@ -6,6 +6,7 @@
 .modulo-cabecalho h1 { font-size: var(--t-titulo); }
 .modulo-cabecalho p { color: var(--texto-suave); margin-top: 0.35rem; max-width: 46rem; }
 .modulo-acoes, .lista-acoes { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+[hidden] { display: none !important; }
 .modulo-grade { display: grid; grid-template-columns: minmax(16rem, 2fr) minmax(13rem, 1fr); gap: 1rem; }
 .modulo-grade-inversa { grid-template-columns: minmax(13rem, 1fr) minmax(16rem, 2fr); }
 .grelha-formulario { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
