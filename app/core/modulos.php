@@ -7,8 +7,6 @@ require_once __DIR__ . '/helpers.php';
 
 // Permissões reservadas para pontos futuros; não são consultadas por can().
 const PERMISSOES_RESERVADAS = [
-    'relatorio.gerar' => ['administrador'],
-    'relatorio.exportar_csv.geral' => ['administrador'],
     'whatsapp.preparar' => ['administrador', 'enfermeiro', 'recepcao'],
 ];
 
@@ -79,6 +77,8 @@ function matriz_permissoes() {
         'relatorio.stock' => ['administrador', 'responsavel_stock'],
         'relatorio.faltosos' => ['administrador', 'enfermeiro'],
         'relatorio.auditoria' => ['administrador'],
+        'relatorio.gerar' => ['administrador'],
+        'relatorio.exportar_csv.geral' => ['administrador'],
         'cartao.segunda_via' => ['administrador', 'enfermeiro', 'recepcao'],
         'cartao.imprimir' => ['administrador', 'enfermeiro'],
         'funcionario.listar' => ['administrador'],

@@ -77,6 +77,9 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
         <p>Consulte os resultados operacionais por período e exporte os dados em CSV.</p>
     </div>
     <div class="modulo-acoes">
+        <?php if (can(perfil_atual(), 'relatorio.gerar')): ?>
+            <a class="botao botao-secundario" href="<?php echo e(url_publica() . 'relatorio_geral.php'); ?>">Relatório geral</a>
+        <?php endif; ?>
         <a id="relatorio-exportar" class="botao botao-secundario" href="<?php echo e($urlCsv); ?>" data-pesquisa-url-base="<?php echo e(url_publica() . 'relatorios.csv.php'); ?>">Exportar CSV</a>
     </div>
 </section>

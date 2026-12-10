@@ -1,3 +1,8 @@
+@page {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
 @page cartao-a5 {
   size: A5 portrait;
   margin: 8mm;
@@ -23,5 +28,9 @@
   .cartao-documento .tabela tr { break-inside: avoid; page-break-inside: avoid; }
   .cartao-documento-cabecalho h2, .cartao-documento-dados h3, .cartao-documento-historico h3 { color: #000; }
   .cartao-documento-selo { background: #fff; color: #000; }
+  .relatorio-geral-filtros, .relatorio-geral-atalhos { display: none !important; }
+  .relatorio-geral-resultados .cartao { break-inside: auto; }
+  .relatorio-geral-resultados .tabela { font-size: 8pt; }
+  .relatorio-geral-resultados .tabela tr { break-inside: avoid; page-break-inside: avoid; }
   a { color: #000; text-decoration: none; }
 }

@@ -74,6 +74,7 @@ Este sistema de .htaccess é **exclusivo para desenvolvimento local**. Em produ�
 - ✅ Saudação personalizada (Bom dia/Boa tarde/Boa noite)
 - ✅ Layout responsivo com barra lateral e grade de cartões
 - ✅ Lista de faltosos agregada por criança, com filtros combináveis e pesquisa dinâmica
+- ✅ Relatório geral reservado à administração, com impressão e exportação CSV por período
 
 ### Modo pré-visualização
 > ⚠️ **Removido na Fase 1b:** O sistema agora requer autenticação real para acessar o painel.
