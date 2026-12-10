@@ -73,6 +73,7 @@ Este sistema de .htaccess é **exclusivo para desenvolvimento local**. Em produ�
 - ✅ Formatação de datas em português
 - ✅ Saudação personalizada (Bom dia/Boa tarde/Boa noite)
 - ✅ Layout responsivo com barra lateral e grade de cartões
+- ✅ Lista de faltosos agregada por criança, com filtros combináveis e pesquisa dinâmica
 
 ### Modo pré-visualização
 > ⚠️ **Removido na Fase 1b:** O sistema agora requer autenticação real para acessar o painel.

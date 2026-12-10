@@ -9,6 +9,7 @@ require_once __DIR__ . '/gestao.php';
 require_once __DIR__ . '/stock.php';
 require_once __DIR__ . '/atendimentos.php';
 require_once __DIR__ . '/vacinacao.php';
+require_once __DIR__ . '/faltosos.php';
 
 function pesquisa_modulos() {
     return [
@@ -56,6 +57,13 @@ function pesquisa_modulos() {
             'renderer' => 'pesquisa_vacinacao_externa_linha.php',
             'vazio' => 'Nenhuma criança encontrada.',
             'tipo' => 'lista',
+        ],
+        'faltosos' => [
+            'permissao' => 'pesquisa.faltosos',
+            'renderer' => 'pesquisa_faltoso_linha.php',
+            'vazio' => 'Nenhuma criança encontrada para estes filtros.',
+            'colspan' => 8,
+            'tipo' => 'tabela',
         ],
     ];
 }
@@ -373,6 +381,12 @@ function pesquisa_resultado_criancas_externas(PDO $pdo, $termo, $limite) {
     return ['itens' => $stmt->fetchAll(), 'total' => $total];
 }
 
+function pesquisa_resultado_faltosos(PDO $pdo, $termo, array $filtros, $limite) {
+    $filtros['q'] = $termo;
+    $resultado = listar_faltosos_recepcao($pdo, $filtros, $limite);
+    return ['itens' => $resultado['registos'], 'total' => $resultado['total']];
+}
+
 function pesquisa_resultado_atendimentos_dia(PDO $pdo, $termo, $limite) {
     $parametros = [date('Y-m-d')];
     $condicao = '1 = 1';
@@ -433,6 +447,9 @@ function pesquisa_executar(PDO $pdo, $modulo, $termo, $limite = 50, array $filtr
     if ($modulo === 'vacinacao_externa') {
         return pesquisa_resultado_criancas_externas($pdo, $termo, $limite);
     }
+    if ($modulo === 'faltosos') {
+        return pesquisa_resultado_faltosos($pdo, $termo, $filtros, $limite);
+    }
     throw new InvalidArgumentException('Módulo de pesquisa inválido.');
 }
 
@@ -474,6 +491,8 @@ function pesquisa_renderizar_linhas($modulo, array $itens, $mensagemVazia, array
             $atendimento = $item;
         } elseif ($modulo === 'vacinacao_externa') {
             $crianca = $item;
+        } elseif ($modulo === 'faltosos') {
+            $faltoso = $item;
         } else {
             $funcionario = $item;
         }

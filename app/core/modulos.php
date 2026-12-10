@@ -9,7 +9,6 @@ require_once __DIR__ . '/helpers.php';
 const PERMISSOES_RESERVADAS = [
     'relatorio.gerar' => ['administrador'],
     'relatorio.exportar_csv.geral' => ['administrador'],
-    'pesquisa.faltosos' => ['administrador', 'enfermeiro', 'recepcao'],
     'whatsapp.preparar' => ['administrador', 'enfermeiro', 'recepcao'],
 ];
 
@@ -84,6 +83,7 @@ function matriz_permissoes() {
         'cartao.imprimir' => ['administrador', 'enfermeiro'],
         'funcionario.listar' => ['administrador'],
         'pesquisa.utilizadores' => ['administrador'],
+        'pesquisa.faltosos' => ['administrador', 'enfermeiro', 'recepcao'],
         'funcionario.criar' => ['administrador'],
         'funcionario.editar' => ['administrador'],
         'funcionario.desativar' => ['administrador'],

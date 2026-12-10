@@ -57,7 +57,7 @@ if (!is_string($termo)) {
     pesquisa_responder_erro(400, 'Indique um termo de pesquisa válido.');
 }
 $termo = trim($termo);
-$termoVazioPermitido = $modulo === 'stock' && $termo === '';
+$termoVazioPermitido = in_array($modulo, ['stock', 'faltosos'], true) && $termo === '';
 if (!$termoVazioPermitido && !pesquisa_exigir_termo($termo)) {
     pesquisa_responder_erro(400, 'Indique pelo menos dois caracteres ou um número de processo.');
 }
@@ -69,12 +69,43 @@ if ($modulo === 'stock') {
         pesquisa_responder_erro(400, 'O filtro de vacina é inválido.');
     }
     $filtros['vacina_id'] = (int) $vacinaId;
+} elseif ($modulo === 'faltosos') {
+    $valoresPermitidos = [
+        'estado' => ['em_atraso', 'a_vencer', 'em_dia', 'todos'],
+        'faixa_atraso' => ['', '1_30', '31_90', 'mais_90'],
+        'ordem' => ['dias_atraso', 'processo', 'encarregado', 'contacto', 'doses'],
+        'sentido' => ['asc', 'desc'],
+    ];
+    foreach ($valoresPermitidos as $campo => $permitidos) {
+        $valor = $_GET[$campo] ?? ($campo === 'estado' ? 'em_atraso' : ($campo === 'ordem' ? 'dias_atraso' : ($campo === 'sentido' ? 'desc' : '')));
+        if (!is_string($valor) || !in_array($valor, $permitidos, true)) {
+            pesquisa_responder_erro(400, 'Um filtro dos faltosos é inválido.');
+        }
+        $filtros[$campo] = $valor;
+    }
+    foreach (['bairro_id', 'vacina_id'] as $campo) {
+        $valor = $_GET[$campo] ?? '0';
+        if (!is_string($valor) || preg_match('/^\d+$/', $valor) !== 1) {
+            pesquisa_responder_erro(400, 'Um filtro dos faltosos é inválido.');
+        }
+        $filtros[$campo] = (int) $valor;
+    }
+    $nuncaContactado = $_GET['nunca_contactado'] ?? '';
+    if (!is_string($nuncaContactado) || !in_array($nuncaContactado, ['', '1'], true)) {
+        pesquisa_responder_erro(400, 'O filtro de contactos é inválido.');
+    }
+    $filtros['nunca_contactado'] = $nuncaContactado === '1';
 } elseif (array_key_exists('vacina_id', $_GET)) {
     pesquisa_responder_erro(400, 'Este módulo não aceita o filtro de vacina.');
 }
 
 try {
-    $resultado = pesquisa_executar(conexao_app(), $modulo, $termo, 50, $filtros);
+    $filtros['q'] = $termo;
+    $pdo = conexao_app();
+    if ($modulo === 'faltosos') {
+        $whatsappAtivo = obter_configuracao_bd($pdo, 'whatsapp_faltosos_ativo', '0') === '1';
+    }
+    $resultado = pesquisa_executar($pdo, $modulo, $termo, 50, $filtros);
     $itens = $resultado['itens'];
     $nivelBufferInicial = ob_get_level();
     ob_start();

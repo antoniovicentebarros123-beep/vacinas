@@ -274,6 +274,253 @@ function listar_criancas_com_calendario(PDO $pdo, $termo = '', $estado = 'em_atr
     ];
 }
 
+function listar_faltosos_recepcao(PDO $pdo, array $filtros = [], $porPagina = 20) {
+    $estadosPermitidos = ['em_atraso', 'a_vencer', 'em_dia', 'todos'];
+    $faixasPermitidas = ['', '1_30', '31_90', 'mais_90'];
+    $ordensPermitidas = ['dias_atraso', 'processo', 'encarregado', 'contacto', 'doses'];
+    $estado = in_array($filtros['estado'] ?? '', $estadosPermitidos, true)
+        ? $filtros['estado'] : 'em_atraso';
+    $faixaEntrada = $filtros['faixa_atraso'] ?? '';
+    $faixaAtraso = in_array($faixaEntrada, $faixasPermitidas, true) ? $faixaEntrada : '';
+    $ordem = in_array($filtros['ordem'] ?? '', $ordensPermitidas, true)
+        ? $filtros['ordem'] : 'dias_atraso';
+    $sentido = ($filtros['sentido'] ?? '') === 'asc' ? 'asc' : 'desc';
+    $bairroId = max(0, (int) ($filtros['bairro_id'] ?? 0));
+    $vacinaId = max(0, (int) ($filtros['vacina_id'] ?? 0));
+    $pagina = max(1, (int) ($filtros['pagina'] ?? 1));
+    $porPagina = max(1, min(50, (int) $porPagina));
+    $termo = trim((string) ($filtros['q'] ?? ''));
+    $parametros = [];
+    $condicoes = [
+        'c.ativo = TRUE',
+        'c.eliminado_em IS NULL',
+        'e.ativo = TRUE',
+        'e.eliminado_em IS NULL',
+    ];
+    if ($bairroId > 0) {
+        $condicoes[] = 'e.bairro_id = ?';
+        $parametros[] = $bairroId;
+    }
+    if ($termo !== '') {
+        $like = '%' . pesquisa_escapar_like($termo) . '%';
+        $condicoes[] = "(c.nome LIKE ? ESCAPE '\\\\'
+            OR c.numero_processo LIKE ? ESCAPE '\\\\'
+            OR c.numero_cartao LIKE ? ESCAPE '\\\\'
+            OR e.nome LIKE ? ESCAPE '\\\\'
+            OR e.telefone LIKE ? ESCAPE '\\\\'
+            OR e.telefone_alt LIKE ? ESCAPE '\\\\')";
+        array_push($parametros, $like, $like, $like, $like, $like, $like);
+    }
+
+    $sql = "
+        WITH criancas_filtradas AS (
+            SELECT c.id, c.numero_processo, c.nome AS crianca_nome, c.data_nascimento,
+                   e.nome AS encarregado_nome, e.telefone, e.bairro_id, b.nome AS bairro_nome,
+                   cf.data_contacto AS ultimo_contacto_data, cf.canal AS ultimo_contacto_canal
+            FROM criancas c
+            INNER JOIN encarregados e ON e.id = c.encarregado_id
+            LEFT JOIN bairros b ON b.id = e.bairro_id
+            LEFT JOIN contactos_faltosos cf ON cf.id = (
+                SELECT cf2.id
+                FROM contactos_faltosos cf2
+                WHERE cf2.crianca_id = c.id AND cf2.eliminado_em IS NULL
+                ORDER BY cf2.data_contacto DESC, cf2.id DESC
+                LIMIT 1
+            )
+            WHERE " . implode(' AND ', $condicoes) . "
+        )
+        SELECT 'crianca' AS tipo, f.id AS crianca_id, f.numero_processo, f.crianca_nome,
+               f.data_nascimento, f.encarregado_nome, f.telefone, f.bairro_id, f.bairro_nome,
+               f.ultimo_contacto_data, f.ultimo_contacto_canal,
+               NULL AS oportunidade_id, NULL AS oportunidade_vacina_id,
+               NULL AS oportunidade_numero_dose, NULL AS oportunidade_rotulo_idade,
+               NULL AS oportunidade_idade_ideal_meses, NULL AS oportunidade_janela_inicio_meses,
+               NULL AS oportunidade_idade_minima_meses, NULL AS oportunidade_intervalo_minimo_dias,
+               NULL AS oportunidade_dose_anterior_exigida, NULL AS oportunidade_grupo_alternativa,
+               NULL AS oportunidade_validar_clinica, NULL AS oportunidade_vacina_nome,
+               NULL AS vacinacao_id, NULL AS vacinacao_vacina_id,
+               NULL AS vacinacao_calendario_id, NULL AS vacinacao_numero_dose,
+               NULL AS vacinacao_data_administracao
+        FROM criancas_filtradas f
+        UNION ALL
+        SELECT 'oportunidade', f.id, f.numero_processo, f.crianca_nome,
+               f.data_nascimento, f.encarregado_nome, f.telefone, f.bairro_id, f.bairro_nome,
+               f.ultimo_contacto_data, f.ultimo_contacto_canal,
+               cv.id, cv.vacina_id, cv.numero_dose, cv.rotulo_idade,
+               cv.idade_ideal_meses, cv.janela_inicio_meses, cv.idade_minima_meses,
+               cv.intervalo_minimo_dias, cv.dose_anterior_exigida, cv.grupo_alternativa,
+               cv.validar_clinica, v.nome,
+               NULL, NULL, NULL, NULL, NULL
+        FROM criancas_filtradas f
+        INNER JOIN calendario_vacinal cv
+            ON cv.ativo = TRUE AND cv.eliminado_em IS NULL
+        INNER JOIN vacinas v
+            ON v.id = cv.vacina_id AND v.ativo = TRUE AND v.eliminado_em IS NULL
+        UNION ALL
+        SELECT 'vacinacao', f.id, f.numero_processo, f.crianca_nome,
+               f.data_nascimento, f.encarregado_nome, f.telefone, f.bairro_id, f.bairro_nome,
+               f.ultimo_contacto_data, f.ultimo_contacto_canal,
+               NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+               vc.id, vc.vacina_id, vc.calendario_id, vc.numero_dose, vc.data_administracao
+        FROM criancas_filtradas f
+        INNER JOIN vacinacoes vc ON vc.crianca_id = f.id
+        WHERE NOT EXISTS (
+            SELECT 1 FROM vacinacao_anulacoes va WHERE va.vacinacao_id = vc.id
+        )
+    ";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($parametros);
+    $agrupados = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $linha) {
+        $criancaId = (int) $linha['crianca_id'];
+        if (!isset($agrupados[$criancaId])) {
+            $agrupados[$criancaId] = [
+                'crianca' => [
+                    'id' => $criancaId,
+                    'numero_processo' => $linha['numero_processo'],
+                    'nome' => $linha['crianca_nome'],
+                    'data_nascimento' => $linha['data_nascimento'],
+                    'encarregado_nome' => $linha['encarregado_nome'],
+                    'telefone' => $linha['telefone'],
+                    'bairro_id' => $linha['bairro_id'],
+                    'bairro_nome' => $linha['bairro_nome'],
+                ],
+                'ultimo_contacto_data' => $linha['ultimo_contacto_data'],
+                'ultimo_contacto_canal' => $linha['ultimo_contacto_canal'],
+                'oportunidades' => [],
+                'vacinacoes' => [],
+            ];
+        }
+        if ($linha['tipo'] === 'oportunidade' && $linha['oportunidade_id'] !== null) {
+            $idOportunidade = (int) $linha['oportunidade_id'];
+            $agrupados[$criancaId]['oportunidades'][$idOportunidade] = [
+                'id' => $idOportunidade,
+                'vacina_id' => (int) $linha['oportunidade_vacina_id'],
+                'numero_dose' => (int) $linha['oportunidade_numero_dose'],
+                'rotulo_idade' => $linha['oportunidade_rotulo_idade'],
+                'idade_ideal_meses' => (int) $linha['oportunidade_idade_ideal_meses'],
+                'janela_inicio_meses' => $linha['oportunidade_janela_inicio_meses'],
+                'idade_minima_meses' => $linha['oportunidade_idade_minima_meses'],
+                'intervalo_minimo_dias' => $linha['oportunidade_intervalo_minimo_dias'],
+                'dose_anterior_exigida' => $linha['oportunidade_dose_anterior_exigida'],
+                'grupo_alternativa' => $linha['oportunidade_grupo_alternativa'],
+                'validar_clinica' => $linha['oportunidade_validar_clinica'],
+                'vacina_nome' => $linha['oportunidade_vacina_nome'],
+            ];
+        } elseif ($linha['tipo'] === 'vacinacao' && $linha['vacinacao_id'] !== null) {
+            $idVacinacao = (int) $linha['vacinacao_id'];
+            $agrupados[$criancaId]['vacinacoes'][$idVacinacao] = [
+                'id' => $idVacinacao,
+                'crianca_id' => $criancaId,
+                'vacina_id' => (int) $linha['vacinacao_vacina_id'],
+                'calendario_id' => $linha['vacinacao_calendario_id'] === null
+                    ? 0 : (int) $linha['vacinacao_calendario_id'],
+                'numero_dose' => (int) $linha['vacinacao_numero_dose'],
+                'data_administracao' => $linha['vacinacao_data_administracao'],
+            ];
+        }
+    }
+
+    $diasAviso = faltosos_dias_aviso($pdo);
+    $registos = [];
+    foreach ($agrupados as $dados) {
+        $calendario = calcular_estado_calendario(
+            $dados['crianca'],
+            array_values($dados['oportunidades']),
+            array_values($dados['vacinacoes']),
+            date('Y-m-d'),
+            $diasAviso
+        );
+        $pendentes = [];
+        foreach ($calendario as $dose) {
+            if ($dose['feita']) {
+                continue;
+            }
+            if ($vacinaId > 0 && (int) $dose['vacina_id'] !== $vacinaId) {
+                continue;
+            }
+            if ($estado !== 'todos' && $dose['estado'] !== $estado) {
+                continue;
+            }
+            $diasAtrasoDose = max(0, -(int) $dose['dias_ate']);
+            if ($faixaAtraso === '1_30' && ($dose['estado'] !== 'em_atraso' || $diasAtrasoDose > 30)) {
+                continue;
+            }
+            if ($faixaAtraso === '31_90' && ($dose['estado'] !== 'em_atraso' || $diasAtrasoDose < 31 || $diasAtrasoDose > 90)) {
+                continue;
+            }
+            if ($faixaAtraso === 'mais_90' && ($dose['estado'] !== 'em_atraso' || $diasAtrasoDose <= 90)) {
+                continue;
+            }
+            $pendentes[] = $dose;
+        }
+        if (!$pendentes || (!empty($filtros['nunca_contactado']) && $dados['ultimo_contacto_data'] !== null)) {
+            continue;
+        }
+        $dosesAtraso = array_values(array_filter($pendentes, function (array $dose) {
+            return $dose['estado'] === 'em_atraso';
+        }));
+        $diasAtraso = 0;
+        $resumoDoses = [];
+        foreach ($dosesAtraso as $dose) {
+            $diasAtraso = max($diasAtraso, max(0, -(int) $dose['dias_ate']));
+            $resumoDoses[] = $dose['vacina_nome'] . ' (dose ' . $dose['numero_dose'] . ')';
+        }
+        $registos[] = [
+            'crianca' => $dados['crianca'],
+            'doses_atraso' => $resumoDoses ? implode(', ', $resumoDoses) : '—',
+            'quantidade_doses_atraso' => count($dosesAtraso),
+            'dias_atraso' => $diasAtraso > 0 ? $diasAtraso : null,
+            'ultimo_contacto_data' => $dados['ultimo_contacto_data'],
+            'ultimo_contacto_canal' => $dados['ultimo_contacto_canal'],
+            'pendentes' => $pendentes,
+        ];
+    }
+
+    $chavesOrdem = [
+        'dias_atraso' => 'dias_atraso',
+        'processo' => 'numero_processo',
+        'encarregado' => 'encarregado_nome',
+        'contacto' => 'ultimo_contacto_data',
+        'doses' => 'doses_atraso',
+    ];
+    $chaveOrdem = $chavesOrdem[$ordem];
+    usort($registos, function (array $a, array $b) use ($chaveOrdem, $sentido) {
+        $valorA = $chaveOrdem === 'numero_processo'
+            ? $a['crianca']['numero_processo']
+            : ($chaveOrdem === 'encarregado_nome'
+                ? $a['crianca']['encarregado_nome'] : $a[$chaveOrdem]);
+        $valorB = $chaveOrdem === 'numero_processo'
+            ? $b['crianca']['numero_processo']
+            : ($chaveOrdem === 'encarregado_nome'
+                ? $b['crianca']['encarregado_nome'] : $b[$chaveOrdem]);
+        if ($valorA === $valorB) {
+            $comparacao = (int) $a['crianca']['id'] <=> (int) $b['crianca']['id'];
+        } elseif ($valorA === null) {
+            $comparacao = -1;
+        } elseif ($valorB === null) {
+            $comparacao = 1;
+        } elseif (is_numeric($valorA) && is_numeric($valorB)) {
+            $comparacao = (float) $valorA <=> (float) $valorB;
+        } else {
+            $comparacao = strnatcasecmp((string) $valorA, (string) $valorB);
+        }
+        return $sentido === 'asc' ? $comparacao : -$comparacao;
+    });
+
+    $total = count($registos);
+    $paginas = max(1, (int) ceil($total / $porPagina));
+    $pagina = min($pagina, $paginas);
+    return [
+        'total' => $total,
+        'pagina' => $pagina,
+        'paginas' => $paginas,
+        'por_pagina' => $porPagina,
+        'registos' => array_slice($registos, ($pagina - 1) * $porPagina, $porPagina),
+        'dias_aviso' => $diasAviso,
+    ];
+}
+
 function validar_dados_contacto_faltoso(array $entrada) {
     $erros = [];
     $data = is_string($entrada['data_contacto'] ?? null) ? trim($entrada['data_contacto']) : '';
