@@ -8,7 +8,6 @@ ini_set('display_errors', config('display_errors', false) ? '1' : '0');
 iniciar_sessao_segura();
 requer_login();
 
-$pdo = conexao_app();
 $perfil = perfil_atual();
 $podeAbrirCrianca = can(perfil_atual(), 'crianca.ver');
 $tiposPermitidos = relatorios_tipos_permitidos($perfil);
@@ -17,8 +16,9 @@ $tipo = $tipoSolicitado !== '' ? $tipoSolicitado : relatorios_tipo_padrao($perfi
 if (!relatorios_tipo_autorizado($perfil, $tipo)) {
     negar_sem_permissao('relatorio.' . $tipo);
 }
-exigirPermissao('relatorio.' . $tipo);
+exigirPermissao(relatorios_permissao_tipo($tipo));
 
+$pdo = conexao_app();
 $erroFiltro = '';
 try {
     $filtros = normalizar_filtros_relatorio($_GET, $tipo);
@@ -27,6 +27,9 @@ try {
     $filtros = normalizar_filtros_relatorio([], $tipo);
 }
 $linhas = obter_linhas_relatorio($pdo, $tipo, $filtros);
+$totalLinhas = count($linhas);
+$limiteLinhas = relatorios_limite_linhas($tipo);
+$linhas = array_slice($linhas, 0, $limiteLinhas);
 $vacinas = listar_vacinas_relatorio($pdo);
 $enfermeiros = $tipo === 'vacinacoes' ? listar_enfermeiros_relatorio($pdo) : [];
 $parametrosCsv = [
@@ -40,6 +43,28 @@ $urlCsv = url_publica() . 'relatorios.csv.php?' . http_build_query($parametrosCs
 $periodo = $tipo === 'stock' && $filtros['data_inicio'] === '' && $filtros['data_fim'] === ''
     ? 'Todas as validades'
     : data_pt_simples($filtros['data_inicio']) . ' a ' . data_pt_simples($filtros['data_fim']);
+$apresentacao = [
+    'sem_vacina' => [
+        'caption' => 'Crianças que saíram sem vacina por vacina e período',
+        'colunas' => ['Data', 'Atendimento', 'Criança', 'Processo', 'Vacina', 'Motivo'],
+    ],
+    'vacinacoes' => [
+        'caption' => 'Vacinações por período, vacina e enfermeiro',
+        'colunas' => ['Data', 'Criança', 'Processo', 'Vacina', 'Dose', 'Profissional', 'Origem', 'Estado'],
+    ],
+    'stock' => [
+        'caption' => 'Stock atual e validades dos lotes',
+        'colunas' => ['Vacina', 'Lote', 'Fabricante', 'Validade', 'Saldo', 'Estado', 'Detalhe'],
+    ],
+    'faltosos' => [
+        'caption' => 'Crianças em atraso com contactos registados no período',
+        'colunas' => ['Criança', 'Processo', 'Encarregado', 'Telefone', 'Doses em atraso', 'Contactos', 'Último contacto', 'Canais', 'Último resultado', 'Registado por'],
+    ],
+    'auditoria' => [
+        'caption' => 'Registos de auditoria no período',
+        'colunas' => ['Data/hora', 'Entidade', 'ID', 'Ação', 'Campo', 'Valor anterior', 'Valor novo', 'Utilizador'],
+    ],
+][$tipo];
 
 $tituloPagina = 'Relatórios';
 $menuAtual = 'relatorios.php';
@@ -52,7 +77,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
         <p>Consulte os resultados operacionais por período e exporte os dados em CSV.</p>
     </div>
     <div class="modulo-acoes">
-        <a class="botao botao-secundario" href="<?php echo e($urlCsv); ?>">Exportar CSV</a>
+        <a id="relatorio-exportar" class="botao botao-secundario" href="<?php echo e($urlCsv); ?>" data-pesquisa-url-base="<?php echo e(url_publica() . 'relatorios.csv.php'); ?>">Exportar CSV</a>
     </div>
 </section>
 
@@ -74,7 +99,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
     <?php if ($erroFiltro !== ''): ?>
         <div class="mensagem mensagem-erro" role="alert"><?php echo e($erroFiltro); ?> Foram repostos os filtros predefinidos.</div>
     <?php endif; ?>
-    <form method="GET" action="<?php echo e(url_publica() . 'relatorios.php'); ?>" class="barra-pesquisa relatorio-filtros">
+    <form method="GET" action="<?php echo e(url_publica() . 'relatorios.php'); ?>" class="barra-pesquisa relatorio-filtros" data-pesquisa="relatorio" data-pesquisa-modo="filtros" data-pesquisa-api="<?php echo e(url_publica() . 'api/relatorio.php'); ?>" data-pesquisa-alvo="#relatorio-linhas" data-pesquisa-contador="#relatorio-contador" data-pesquisa-total="#relatorio-total" data-pesquisa-exportar="#relatorio-exportar" data-pesquisa-limpa-pagina="true">
         <input type="hidden" name="tipo" value="<?php echo e($tipo); ?>">
         <div class="campo">
             <label for="data_inicio"><?php echo $tipo === 'stock' ? 'Validade desde' : 'Data inicial'; ?></label>
@@ -118,87 +143,22 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
             <p><?php echo e($periodo); ?></p>
         </div>
         <div class="resumo-inline">
-            <div><strong><?php echo e(count($linhas)); ?></strong><span>Registos no resultado</span></div>
+            <div><strong id="relatorio-total"><?php echo e($totalLinhas); ?></strong><span>Registos no resultado</span></div>
         </div>
     </div>
-
-    <?php if (!$linhas): ?>
-        <p class="vazio">Nenhum registo encontrado com os filtros selecionados.</p>
-    <?php elseif ($tipo === 'sem_vacina'): ?>
-        <div class="tabela-container"><table class="tabela">
-            <caption class="sr-only">Crianças que saíram sem vacina por vacina e período</caption>
-            <thead><tr><th scope="col">Data</th><th scope="col">Atendimento</th><th scope="col">Criança</th><th scope="col">Processo</th><th scope="col">Vacina</th><th scope="col">Motivo</th></tr></thead>
-            <tbody><?php foreach ($linhas as $linha): ?><tr>
-                <td><?php echo e(data_hora_pt_simples($linha['criado_em'])); ?></td>
-                <td><?php echo e($linha['id']); ?></td>
-                <td><?php if ($podeAbrirCrianca): ?><a class="ligacao-acao" href="<?php echo e(url_publica() . 'crianca_detalhe.php?id=' . $linha['crianca_id']); ?>"><?php echo e($linha['crianca_nome']); ?></a><?php else: ?><?php echo e($linha['crianca_nome']); ?><?php endif; ?></td>
-                <td><?php echo e($linha['numero_processo']); ?></td>
-                <td><?php echo e($linha['vacina_nome']); ?></td>
-                <td><?php echo e($linha['motivo']); ?></td>
-            </tr><?php endforeach; ?></tbody>
-        </table></div>
-    <?php elseif ($tipo === 'vacinacoes'): ?>
-        <div class="tabela-container"><table class="tabela">
-            <caption class="sr-only">Vacinações por período, vacina e enfermeiro</caption>
-            <thead><tr><th scope="col">Data</th><th scope="col">Criança</th><th scope="col">Processo</th><th scope="col">Vacina</th><th scope="col">Dose</th><th scope="col">Profissional</th><th scope="col">Origem</th><th scope="col">Estado</th></tr></thead>
-            <tbody><?php foreach ($linhas as $linha): ?><tr>
-                <td><?php echo e(data_pt_simples($linha['data_administracao'])); ?></td>
-                <td><?php if ($podeAbrirCrianca): ?><a class="ligacao-acao" href="<?php echo e(url_publica() . 'crianca_detalhe.php?id=' . $linha['crianca_id']); ?>"><?php echo e($linha['crianca_nome']); ?></a><?php else: ?><?php echo e($linha['crianca_nome']); ?><?php endif; ?></td>
-                <td><?php echo e($linha['numero_processo']); ?></td>
-                <td><?php echo e($linha['vacina_nome']); ?></td>
-                <td><?php echo e($linha['numero_dose']); ?></td>
-                <td><?php echo e($linha['profissional']); ?></td>
-                <td><?php echo $linha['origem'] === 'externa' ? 'Externa' : 'Posto'; ?></td>
-                <td><span class="etiqueta <?php echo (int) $linha['valida'] === 1 ? 'etiqueta-sucesso' : 'etiqueta-erro'; ?>"><?php echo (int) $linha['valida'] === 1 ? 'Válida' : 'Anulada'; ?></span></td>
-            </tr><?php endforeach; ?></tbody>
-        </table></div>
-    <?php elseif ($tipo === 'stock'): ?>
-        <div class="tabela-container"><table class="tabela">
-            <caption class="sr-only">Stock atual e validades dos lotes</caption>
-            <thead><tr><th scope="col">Vacina</th><th scope="col">Lote</th><th scope="col">Fabricante</th><th scope="col">Validade</th><th scope="col" class="numero">Saldo</th><th scope="col">Estado</th><th scope="col" class="acoes">Detalhe</th></tr></thead>
-            <tbody><?php foreach ($linhas as $linha): ?><tr>
-                <td><?php echo e($linha['vacina_nome']); ?></td>
-                <td><?php echo e($linha['numero_lote']); ?></td>
-                <td><?php echo e($linha['fabricante']); ?></td>
-                <td><?php echo e(data_pt_simples($linha['validade'])); ?></td>
-                <td class="numero"><?php echo e($linha['saldo_atual']); ?> doses</td>
-                <td><span class="etiqueta <?php echo e($linha['estado_classe']); ?>"><?php echo e($linha['estado_rotulo']); ?></span></td>
-                <td class="acoes"><a class="ligacao-acao" href="<?php echo e(url_publica() . 'stock_lote_detalhe.php?id=' . $linha['id']); ?>">Abrir</a></td>
-            </tr><?php endforeach; ?></tbody>
-        </table></div>
-    <?php elseif ($tipo === 'faltosos'): ?>
-        <div class="tabela-container"><table class="tabela">
-            <caption class="sr-only">Crianças em atraso com contactos registados no período</caption>
-            <thead><tr><th scope="col">Criança</th><th scope="col">Processo</th><th scope="col">Encarregado</th><th scope="col">Telefone</th><th scope="col" class="numero">Doses em atraso</th><th scope="col" class="numero">Contactos</th><th scope="col">Último contacto</th><th scope="col">Canais</th><th scope="col">Último resultado</th><th scope="col">Registado por</th></tr></thead>
-            <tbody><?php foreach ($linhas as $linha): ?><tr>
-                <td><a class="ligacao-acao" href="<?php echo e(url_publica() . 'faltoso_detalhe.php?id=' . $linha['crianca_id']); ?>"><?php echo e($linha['crianca_nome']); ?></a></td>
-                <td><?php echo e($linha['numero_processo']); ?></td>
-                <td><?php echo e($linha['encarregado_nome']); ?></td>
-                <td><?php echo e($linha['telefone']); ?></td>
-                <td class="numero"><?php echo e($linha['dias_em_atraso']); ?></td>
-                <td class="numero"><?php echo e($linha['total_contactos']); ?></td>
-                <td><?php echo e(data_pt_simples($linha['ultimo_contacto'])); ?></td>
-                <td><?php echo e($linha['canais']); ?></td>
-                <td><?php echo e($linha['ultimo_resultado']); ?></td>
-                <td><?php echo e($linha['ultimo_registado_por']); ?></td>
-            </tr><?php endforeach; ?></tbody>
-        </table></div>
-    <?php else: ?>
-        <div class="tabela-container"><table class="tabela">
-            <caption class="sr-only">Registos de auditoria no período</caption>
-            <thead><tr><th scope="col">Data/hora</th><th scope="col">Entidade</th><th scope="col">ID</th><th scope="col">Ação</th><th scope="col">Campo</th><th scope="col">Valor anterior</th><th scope="col">Valor novo</th><th scope="col">Utilizador</th></tr></thead>
-            <tbody><?php foreach ($linhas as $linha): ?><tr>
-                <td><?php echo e(data_hora_pt_simples($linha['criado_em'])); ?></td>
-                <td><?php echo e($linha['entidade']); ?></td>
-                <td><?php echo e($linha['entidade_id']); ?></td>
-                <td><?php echo e($linha['acao']); ?></td>
-                <td><?php echo e($linha['campo'] ?: '—'); ?></td>
-                <td><?php echo e($linha['valor_anterior'] ?: '—'); ?></td>
-                <td><?php echo e($linha['valor_novo'] ?: '—'); ?></td>
-                <td><?php echo e($linha['utilizador_nome'] ?: 'Sistema'); ?></td>
-            </tr><?php endforeach; ?></tbody>
-        </table></div>
-    <?php endif; ?>
+    <p id="relatorio-contador" class="ajuda" role="status" aria-live="polite">
+        <?php if ($totalLinhas > count($linhas)): ?>A mostrar <?php echo e(count($linhas)); ?> de <?php echo e($totalLinhas); ?>, refine os filtros.
+        <?php elseif ($totalLinhas === 0): ?>Nenhum registo encontrado com os filtros selecionados.
+        <?php else: ?>A mostrar <?php echo e(count($linhas)); ?> de <?php echo e($totalLinhas); ?> registos.
+        <?php endif; ?>
+    </p>
+    <div class="tabela-container">
+        <table class="tabela">
+            <caption class="sr-only"><?php echo e($apresentacao['caption']); ?></caption>
+            <thead><tr><?php foreach ($apresentacao['colunas'] as $coluna): ?><th scope="col"><?php echo e($coluna); ?></th><?php endforeach; ?></tr></thead>
+            <tbody id="relatorio-linhas"><?php relatorios_renderizar_linhas($tipo, $linhas, $podeAbrirCrianca); ?></tbody>
+        </table>
+    </div>
 </section>
 
 <?php require __DIR__ . '/../app/views/partials/modulo_fim.php'; ?>

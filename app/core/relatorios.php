@@ -25,6 +25,21 @@ function relatorios_tipo_autorizado($perfil, $tipo) {
     return in_array($tipo, relatorios_tipos_permitidos($perfil), true);
 }
 
+function relatorios_permissao_tipo($tipo) {
+    $permissoes = [
+        'sem_vacina' => 'relatorio.sem_vacina',
+        'vacinacoes' => 'relatorio.vacinacoes',
+        'stock' => 'relatorio.stock',
+        'faltosos' => 'relatorio.faltosos',
+        'auditoria' => 'relatorio.auditoria',
+    ];
+    return $permissoes[$tipo] ?? null;
+}
+
+function relatorios_limite_linhas($tipo) {
+    return $tipo === 'auditoria' ? 500 : 50;
+}
+
 function relatorios_rotulo_tipo($tipo) {
     $rotulos = [
         'sem_vacina' => 'Saídas sem vacina',
@@ -260,6 +275,27 @@ function obter_linhas_relatorio(PDO $pdo, $tipo, array $filtros) {
     if ($tipo === 'faltosos') return relatorio_faltosos($pdo, $filtros);
     if ($tipo === 'auditoria') return relatorio_auditoria($pdo, $filtros);
     throw new RuntimeException('Tipo de relatório inválido.');
+}
+
+function relatorios_renderizar_linhas($tipo, array $linhas, $podeAbrirCrianca, $mensagemVazia = 'Nenhum registo encontrado com os filtros selecionados.') {
+    $partials = [
+        'sem_vacina' => ['ficheiro' => 'relatorio_sem_vacina_linha.php', 'colspan' => 6],
+        'vacinacoes' => ['ficheiro' => 'relatorio_vacinacoes_linha.php', 'colspan' => 8],
+        'stock' => ['ficheiro' => 'relatorio_stock_linha.php', 'colspan' => 7],
+        'faltosos' => ['ficheiro' => 'relatorio_faltosos_linha.php', 'colspan' => 10],
+        'auditoria' => ['ficheiro' => 'relatorio_auditoria_linha.php', 'colspan' => 8],
+    ];
+    if (!isset($partials[$tipo])) {
+        throw new RuntimeException('Tipo de relatório inválido.');
+    }
+    if (!$linhas) {
+        echo '<tr><td class="vazio" colspan="' . (int) $partials[$tipo]['colspan'] . '">' . e($mensagemVazia) . '</td></tr>';
+        return;
+    }
+    $ficheiro = __DIR__ . '/../views/partials/' . $partials[$tipo]['ficheiro'];
+    foreach ($linhas as $linha) {
+        require $ficheiro;
+    }
 }
 
 function relatorios_cabecalhos_csv($tipo) {

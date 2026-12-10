@@ -32,8 +32,9 @@
         const url = new URL(window.location.href);
         const parametros = new URLSearchParams();
         const campo = nomeCampoPesquisa(formulario);
+        const apenasFiltros = formulario.dataset.pesquisaModo === 'filtros';
         ['q', 'q_dia'].forEach(function (nome) {
-            const valor = nome === campo ? termo : url.searchParams.get(nome);
+            const valor = apenasFiltros ? '' : (nome === campo ? termo : url.searchParams.get(nome));
             if (valor) parametros.set(nome, valor);
         });
         if (!formulario.dataset.pesquisaLimpaPagina) {
@@ -45,10 +46,20 @@
         });
         url.search = parametros.toString();
         window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+
+        const exportar = document.querySelector(formulario.dataset.pesquisaExportar || '');
+        if (exportar && exportar.dataset.pesquisaUrlBase) {
+            const urlExportar = new URL(exportar.dataset.pesquisaUrlBase, window.location.href);
+            urlExportar.search = parametros.toString();
+            exportar.href = urlExportar.toString();
+        }
     }
 
     function iniciar(formulario) {
-        const campo = formulario.querySelector('input[name="' + nomeCampoPesquisa(formulario) + '"]');
+        const apenasFiltros = formulario.dataset.pesquisaModo === 'filtros';
+        const campo = apenasFiltros
+            ? null
+            : formulario.querySelector('input[name="' + nomeCampoPesquisa(formulario) + '"]');
         const alvo = document.querySelector(formulario.dataset.pesquisaAlvo || '');
         const contador = document.querySelector(formulario.dataset.pesquisaContador || '');
         const estado = document.querySelector(formulario.dataset.pesquisaEstado || '');
@@ -57,7 +68,7 @@
         const totalElemento = document.querySelector(formulario.dataset.pesquisaTotal || '');
         const doses = document.querySelector(formulario.dataset.pesquisaDoses || '');
         const alertas = document.querySelector(formulario.dataset.pesquisaAlertas || '');
-        if (!campo || !alvo) return;
+        if ((!campo && !apenasFiltros) || !alvo) return;
 
         const htmlInicial = alvo.innerHTML;
         const alvoOcultoInicial = alvo.hidden;
@@ -109,11 +120,18 @@
             controlador = new AbortController();
             const idPedido = ++pedidoAtual;
             const url = new URL(obterApi(formulario), window.location.href);
-            url.searchParams.set('modulo', moduloDe(formulario));
-            url.searchParams.set('q', termo);
-            filtrosFormulario(formulario).forEach(function (valor, nome) {
-                url.searchParams.append(nome, valor);
-            });
+            url.search = '';
+            if (apenasFiltros) {
+                filtrosFormulario(formulario).forEach(function (valor, nome) {
+                    url.searchParams.append(nome, valor);
+                });
+            } else {
+                url.searchParams.set('modulo', moduloDe(formulario));
+                url.searchParams.set('q', termo);
+                filtrosFormulario(formulario).forEach(function (valor, nome) {
+                    url.searchParams.append(nome, valor);
+                });
+            }
             indicar('A pesquisar…');
             actualizarUrl(formulario, termo);
 
@@ -176,10 +194,14 @@
         }
 
         function processarTermo(usarDebounce) {
-            const termo = campo.value.trim();
+            const termo = campo ? campo.value.trim() : '';
             if (controlador) controlador.abort();
             pedidoAtual++;
             if (temporizador) window.clearTimeout(temporizador);
+            if (apenasFiltros) {
+                pesquisar('');
+                return true;
+            }
             if (termo === '') {
                 actualizarUrl(formulario, '');
                 if (formulario.dataset.pesquisaPermiteVazio === 'true') {
@@ -207,7 +229,9 @@
             return true;
         }
 
-        campo.addEventListener('input', function () { processarTermo(true); });
+        if (campo) {
+            campo.addEventListener('input', function () { processarTermo(true); });
+        }
         formulario.addEventListener('change', function (evento) {
             if (evento.target !== campo && evento.target.name) {
                 processarTermo(false);
