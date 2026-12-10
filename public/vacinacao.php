@@ -45,15 +45,17 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
 <section class="cartao">
     <h2>Dose transcrita do cartão</h2>
     <p>Para vacinações feitas fora do posto. Não exigem atendimento, não usam lote e não alteram o stock.</p>
-    <form method="GET" action="<?php echo e(url_publica() . 'vacinacao.php'); ?>" class="barra-pesquisa">
+    <form method="GET" action="<?php echo e(url_publica() . 'vacinacao.php'); ?>" class="barra-pesquisa" data-pesquisa="vacinacao_externa" data-pesquisa-api="<?php echo e(url_publica() . 'api/pesquisa.php'); ?>" data-pesquisa-tipo="lista" data-pesquisa-alvo="#vacinacao-externa-resultados" data-pesquisa-contador="#vacinacao-externa-estado" data-pesquisa-estado="#vacinacao-externa-estado">
         <div class="campo"><label for="q">Pesquisar criança</label><input type="search" id="q" name="q" value="<?php echo e($termo); ?>" maxlength="100"></div>
         <button class="botao botao-secundario" type="submit">Pesquisar</button>
     </form>
-    <?php if ($termo !== ''): ?>
-        <?php if (!$pesquisa['registos']): ?><p class="vazio">Nenhuma criança encontrada.</p><?php else: ?>
-            <ul><?php foreach ($pesquisa['registos'] as $crianca): ?><li><a class="ligacao-acao" href="<?php echo e(url_publica() . 'vacinacao_externa_form.php?crianca_id=' . $crianca['id']); ?>">Registar dose externa de <?php echo e($crianca['numero_processo']); ?></a></li><?php endforeach; ?></ul>
-        <?php endif; ?>
-    <?php endif; ?>
+    <p id="vacinacao-externa-estado" class="ajuda" role="status" aria-live="polite"></p>
+    <ul id="vacinacao-externa-resultados"<?php echo $termo === '' ? ' hidden' : ''; ?>>
+        <?php if ($termo !== '' && !$pesquisa['registos']): ?><li class="vazio">Nenhuma criança encontrada.</li><?php endif; ?>
+        <?php foreach ($pesquisa['registos'] as $crianca): ?>
+            <?php require __DIR__ . '/../app/views/partials/pesquisa_vacinacao_externa_linha.php'; ?>
+        <?php endforeach; ?>
+    </ul>
 </section>
 <?php endif; ?>
 

@@ -9,24 +9,64 @@
         return formulario.dataset.pesquisaApi;
     }
 
+    function nomeCampoPesquisa(formulario) {
+        return formulario.dataset.pesquisaCampo || 'q';
+    }
+
+    function filtrosFormulario(formulario) {
+        const filtros = new URLSearchParams();
+        const nomeCampo = nomeCampoPesquisa(formulario);
+        new FormData(formulario).forEach(function (valor, nome) {
+            if (!nome || nome === nomeCampo || nome === 'q' || nome === 'q_dia'
+                || nome === 'csrf_token' || String(valor) === '') {
+                return;
+            }
+            filtros.append(nome, String(valor));
+        });
+        return filtros;
+    }
+
     function actualizarUrl(formulario, termo) {
-        const url = new URL(formulario.action || window.location.href, window.location.href);
-        url.search = '';
-        if (termo !== '') url.searchParams.set('q', termo);
+        if (formulario.target.toLowerCase() === '_blank') return;
+
+        const url = new URL(window.location.href);
+        const parametros = new URLSearchParams();
+        const campo = nomeCampoPesquisa(formulario);
+        ['q', 'q_dia'].forEach(function (nome) {
+            const valor = nome === campo ? termo : url.searchParams.get(nome);
+            if (valor) parametros.set(nome, valor);
+        });
+        if (!formulario.dataset.pesquisaLimpaPagina) {
+            const pagina = url.searchParams.get('pagina');
+            if (pagina) parametros.set('pagina', pagina);
+        }
+        filtrosFormulario(formulario).forEach(function (valor, nome) {
+            parametros.append(nome, valor);
+        });
+        url.search = parametros.toString();
         window.history.replaceState(null, '', url.pathname + url.search + url.hash);
     }
 
     function iniciar(formulario) {
-        const campo = formulario.querySelector('input[name="q"]');
+        const campo = formulario.querySelector('input[name="' + nomeCampoPesquisa(formulario) + '"]');
         const alvo = document.querySelector(formulario.dataset.pesquisaAlvo || '');
         const contador = document.querySelector(formulario.dataset.pesquisaContador || '');
         const estado = document.querySelector(formulario.dataset.pesquisaEstado || '');
         const paginacao = document.querySelector(formulario.dataset.pesquisaPaginacao || '');
+        const envoltorio = document.querySelector(formulario.dataset.pesquisaEnvoltorio || '');
+        const totalElemento = document.querySelector(formulario.dataset.pesquisaTotal || '');
+        const doses = document.querySelector(formulario.dataset.pesquisaDoses || '');
+        const alertas = document.querySelector(formulario.dataset.pesquisaAlertas || '');
         if (!campo || !alvo) return;
 
         const htmlInicial = alvo.innerHTML;
+        const alvoOcultoInicial = alvo.hidden;
         const contadorInicial = contador ? contador.textContent : '';
         const paginacaoInicial = paginacao ? paginacao.hidden : false;
+        const envoltorioInicial = envoltorio ? envoltorio.hidden : false;
+        const totalInicial = totalElemento ? totalElemento.textContent : '';
+        const dosesInicial = doses ? doses.textContent : '';
+        const alertasInicial = alertas ? alertas.textContent : '';
         let controlador = null;
         let temporizador = null;
         let pedidoAtual = 0;
@@ -37,13 +77,21 @@
         }
 
         function contarLinhas() {
-            return alvo.querySelectorAll('tr:not(.vazio)').length;
+            return Array.from(alvo.children).filter(function (linha) {
+                return !linha.classList.contains('vazio');
+            }).length;
         }
 
         function reporListaInicial() {
             alvo.innerHTML = htmlInicial;
+            alvo.hidden = alvoOcultoInicial;
             if (contador) contador.textContent = contadorInicial;
             if (paginacao) paginacao.hidden = paginacaoInicial;
+            if (envoltorio) envoltorio.hidden = envoltorioInicial;
+            if (totalElemento) totalElemento.textContent = totalInicial;
+            if (doses) doses.textContent = dosesInicial;
+            if (alertas) alertas.textContent = alertasInicial;
+            erroContinuo = false;
             indicar('');
         }
 
@@ -63,6 +111,9 @@
             const url = new URL(obterApi(formulario), window.location.href);
             url.searchParams.set('modulo', moduloDe(formulario));
             url.searchParams.set('q', termo);
+            filtrosFormulario(formulario).forEach(function (valor, nome) {
+                url.searchParams.append(nome, valor);
+            });
             indicar('A pesquisar…');
             actualizarUrl(formulario, termo);
 
@@ -87,14 +138,19 @@
 
                 const html = await resposta.text();
                 if (idPedido !== pedidoAtual) return;
-                const documento = new DOMParser().parseFromString('<table><tbody>' + html + '</tbody></table>', 'text/html');
-                const linhas = documento.querySelector('tbody');
+                const tipoFragmento = formulario.dataset.pesquisaTipo === 'lista' ? 'ul' : 'table';
+                const recipiente = tipoFragmento === 'ul' ? 'ul' : 'tbody';
+                const htmlBase = tipoFragmento === 'ul' ? '<ul>' + html + '</ul>' : '<table><tbody>' + html + '</tbody></table>';
+                const documento = new DOMParser().parseFromString(htmlBase, 'text/html');
+                const linhas = documento.querySelector(recipiente);
                 if (!linhas) throw new Error('A resposta da pesquisa é inválida.');
                 alvo.replaceChildren.apply(alvo, Array.from(linhas.childNodes));
+                alvo.hidden = false;
 
                 const total = Number(resposta.headers.get('X-Resultado-Total') || 0);
                 const mostrados = Number(resposta.headers.get('X-Resultado-Mostrado') || contarLinhas());
                 const temMais = resposta.headers.get('X-Resultado-Tem-Mais') === '1';
+                if (totalElemento) totalElemento.textContent = String(total);
                 if (contador) {
                     contador.textContent = mostrados === 0
                         ? 'Nenhum resultado encontrado.'
@@ -103,6 +159,11 @@
                             : total + (total === 1 ? ' resultado encontrado.' : ' resultados encontrados.'));
                 }
                 if (paginacao) paginacao.hidden = true;
+                if (envoltorio) envoltorio.hidden = false;
+                const totalDoses = resposta.headers.get('X-Resultado-Doses');
+                const totalAlertas = resposta.headers.get('X-Resultado-Alertas');
+                if (doses && totalDoses !== null) doses.textContent = totalDoses;
+                if (alertas && totalAlertas !== null) alertas.textContent = totalAlertas;
                 indicar(mostrados === 0 ? 'Sem resultados.' : '');
                 erroContinuo = false;
             } catch (erro) {
@@ -117,9 +178,18 @@
         function processarTermo(usarDebounce) {
             const termo = campo.value.trim();
             if (controlador) controlador.abort();
+            pedidoAtual++;
             if (temporizador) window.clearTimeout(temporizador);
             if (termo === '') {
                 actualizarUrl(formulario, '');
+                if (formulario.dataset.pesquisaPermiteVazio === 'true') {
+                    if (usarDebounce) {
+                        temporizador = window.setTimeout(function () { pesquisar(''); }, 250);
+                    } else {
+                        pesquisar('');
+                    }
+                    return true;
+                }
                 reporListaInicial();
                 return false;
             }
@@ -138,6 +208,11 @@
         }
 
         campo.addEventListener('input', function () { processarTermo(true); });
+        formulario.addEventListener('change', function (evento) {
+            if (evento.target !== campo && evento.target.name) {
+                processarTermo(false);
+            }
+        });
         formulario.addEventListener('submit', function (evento) {
             evento.preventDefault();
             processarTermo(false);

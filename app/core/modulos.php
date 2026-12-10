@@ -10,7 +10,6 @@ const PERMISSOES_RESERVADAS = [
     'relatorio.gerar' => ['administrador'],
     'relatorio.exportar_csv.geral' => ['administrador'],
     'pesquisa.faltosos' => ['administrador', 'enfermeiro', 'recepcao'],
-    'pesquisa.stock' => ['administrador', 'enfermeiro', 'responsavel_stock'],
     'whatsapp.preparar' => ['administrador', 'enfermeiro', 'recepcao'],
 ];
 
@@ -68,6 +67,7 @@ function matriz_permissoes() {
         'vacinacao.externa' => ['enfermeiro'],
         'vacinacao.anular' => ['administrador', 'enfermeiro'],
         'stock.listar' => ['administrador', 'enfermeiro', 'responsavel_stock'],
+        'pesquisa.stock' => ['administrador', 'enfermeiro', 'responsavel_stock'],
         'stock.ver_lote' => ['administrador', 'enfermeiro', 'responsavel_stock'],
         'stock.criar_editar_lote' => ['responsavel_stock'],
         'stock.movimento' => ['responsavel_stock'],

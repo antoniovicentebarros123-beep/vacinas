@@ -1,0 +1,1 @@
+<li><a class="ligacao-acao" href="<?php echo e(url_publica() . 'vacinacao_externa_form.php?crianca_id=' . (int) $crianca['id']); ?>">Registar dose externa de <?php echo e($crianca['numero_processo']); ?></a></li>

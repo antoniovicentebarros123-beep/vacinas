@@ -53,20 +53,40 @@ if ($modulo === 'utilizadores') {
 
 exigirPermissao($modulos[$modulo]['permissao']);
 $termo = $_GET['q'] ?? null;
-if (!pesquisa_exigir_termo($termo)) {
+if (!is_string($termo)) {
+    pesquisa_responder_erro(400, 'Indique um termo de pesquisa válido.');
+}
+$termo = trim($termo);
+$termoVazioPermitido = $modulo === 'stock' && $termo === '';
+if (!$termoVazioPermitido && !pesquisa_exigir_termo($termo)) {
     pesquisa_responder_erro(400, 'Indique pelo menos dois caracteres ou um número de processo.');
 }
 
+$filtros = [];
+if ($modulo === 'stock') {
+    $vacinaId = $_GET['vacina_id'] ?? '0';
+    if (!is_string($vacinaId) || preg_match('/^\d+$/', $vacinaId) !== 1) {
+        pesquisa_responder_erro(400, 'O filtro de vacina é inválido.');
+    }
+    $filtros['vacina_id'] = (int) $vacinaId;
+} elseif (array_key_exists('vacina_id', $_GET)) {
+    pesquisa_responder_erro(400, 'Este módulo não aceita o filtro de vacina.');
+}
+
 try {
-    $resultado = pesquisa_executar(conexao_app(), $modulo, trim($termo), 50);
+    $resultado = pesquisa_executar(conexao_app(), $modulo, $termo, 50, $filtros);
     $itens = $resultado['itens'];
     $nivelBufferInicial = ob_get_level();
     ob_start();
     if (!$itens) {
-        $colspan = $modulos[$modulo]['colspan'];
-        echo '<tr><td class="vazio" colspan="' . (int) $colspan . '">' . e($modulos[$modulo]['vazio']) . '</td></tr>';
+        pesquisa_renderizar_vazio($modulo, $modulos[$modulo]['vazio']);
     } else {
-        pesquisa_renderizar_linhas($modulo, $itens, $modulos[$modulo]['vazio']);
+        pesquisa_renderizar_linhas(
+            $modulo,
+            $itens,
+            $modulos[$modulo]['vazio'],
+            $resultado['limiares'] ?? []
+        );
     }
     $fragmento = ob_get_clean();
     header('Content-Type: text/html; charset=utf-8');
@@ -76,6 +96,10 @@ try {
     header('X-Resultado-Total: ' . (int) $resultado['total']);
     header('X-Resultado-Mostrado: ' . count($itens));
     header('X-Resultado-Tem-Mais: ' . ((int) $resultado['total'] > count($itens) ? '1' : '0'));
+    if (isset($resultado['doses'], $resultado['alertas'])) {
+        header('X-Resultado-Doses: ' . (int) $resultado['doses']);
+        header('X-Resultado-Alertas: ' . (int) $resultado['alertas']);
+    }
     echo $fragmento;
 } catch (Throwable $erro) {
     while (isset($nivelBufferInicial) && ob_get_level() > $nivelBufferInicial) {

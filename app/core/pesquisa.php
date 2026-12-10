@@ -6,6 +6,9 @@
 require_once __DIR__ . '/modulos.php';
 require_once __DIR__ . '/criancas.php';
 require_once __DIR__ . '/gestao.php';
+require_once __DIR__ . '/stock.php';
+require_once __DIR__ . '/atendimentos.php';
+require_once __DIR__ . '/vacinacao.php';
 
 function pesquisa_modulos() {
     return [
@@ -26,6 +29,33 @@ function pesquisa_modulos() {
             'renderer' => 'pesquisa_funcionario_linha.php',
             'vazio' => 'Nenhum funcionário encontrado.',
             'colspan' => 6,
+        ],
+        'stock' => [
+            'permissao' => 'pesquisa.stock',
+            'renderer' => 'pesquisa_stock_linha.php',
+            'vazio' => 'Nenhum lote encontrado.',
+            'colspan' => 7,
+            'tipo' => 'tabela',
+        ],
+        'atendimento_criancas' => [
+            'permissao' => 'atendimento.criar',
+            'renderer' => 'pesquisa_atendimento_crianca_linha.php',
+            'vazio' => 'Nenhuma criança encontrada.',
+            'colspan' => 4,
+            'tipo' => 'tabela',
+        ],
+        'atendimentos_dia' => [
+            'permissao' => 'atendimento.listar',
+            'renderer' => 'pesquisa_atendimento_dia_linha.php',
+            'vazio' => 'Ainda não há atendimentos hoje.',
+            'colspan' => 5,
+            'tipo' => 'tabela',
+        ],
+        'vacinacao_externa' => [
+            'permissao' => 'vacinacao.externa',
+            'renderer' => 'pesquisa_vacinacao_externa_linha.php',
+            'vazio' => 'Nenhuma criança encontrada.',
+            'tipo' => 'lista',
         ],
     ];
 }
@@ -209,7 +239,178 @@ function pesquisa_resultado_utilizadores(PDO $pdo, $termo, $limite) {
     return ['itens' => $stmt->fetchAll(), 'total' => $total];
 }
 
-function pesquisa_executar(PDO $pdo, $modulo, $termo, $limite = 50) {
+function pesquisa_resultado_stock(PDO $pdo, $termo, $vacinaId, $limite) {
+    $parametrosWhere = [];
+    $condicoes = [];
+    if ((int) $vacinaId > 0) {
+        $condicoes[] = 's.vacina_id = ?';
+        $parametrosWhere[] = (int) $vacinaId;
+    }
+    if (trim((string) $termo) !== '') {
+        $condicoes[] = pesquisa_condicao_texto([
+            ['s.numero_lote', 'contido'],
+            ['v.nome', 'contido'],
+            ['s.fabricante', 'contido'],
+        ], $termo, $parametrosWhere);
+    }
+    $where = $condicoes ? ' WHERE ' . implode(' AND ', $condicoes) : '';
+    $limiares = limiares_stock($pdo);
+    $stmt = $pdo->prepare(
+        'SELECT COUNT(*) AS total,
+                COALESCE(SUM(GREATEST(0, s.saldo_atual)), 0) AS doses,
+                COALESCE(SUM(CASE
+                    WHEN s.saldo_atual <= 0
+                      OR DATEDIFF(s.validade, CURDATE()) < 0
+                      OR s.saldo_atual <= ?
+                      OR DATEDIFF(s.validade, CURDATE()) <= ?
+                    THEN 1 ELSE 0 END), 0) AS alertas
+         FROM stock_saldo_lotes s
+         INNER JOIN vacinas v ON v.id = s.vacina_id' . $where
+    );
+    $stmt->execute(array_merge(
+        [(int) $limiares['minimo_doses'], (int) $limiares['validade_dias']],
+        $parametrosWhere
+    ));
+    $resumo = $stmt->fetch();
+    $parametrosLinhas = $parametrosWhere;
+    $parametrosLinhas[] = $limite;
+    $stmt = $pdo->prepare(
+        'SELECT s.id, s.vacina_id, s.numero_lote, s.validade, s.fabricante,
+                s.saldo_atual, v.nome AS vacina_nome
+         FROM stock_saldo_lotes s
+         INNER JOIN vacinas v ON v.id = s.vacina_id' . $where . '
+         ORDER BY v.nome, s.validade, s.numero_lote
+         LIMIT ?'
+    );
+    $stmt->execute($parametrosLinhas);
+
+    return [
+        'itens' => $stmt->fetchAll(),
+        'total' => (int) $resumo['total'],
+        'doses' => (int) $resumo['doses'],
+        'alertas' => (int) $resumo['alertas'],
+        'limiares' => $limiares,
+    ];
+}
+
+function pesquisa_condicao_crianca_para_atendimento($termo, array &$parametros) {
+    return pesquisa_condicao_texto([
+        ['c.nome', 'nome'],
+        ['c.numero_processo', 'prefixo'],
+        ['c.numero_cartao', 'contido'],
+        ['e.telefone', 'telefone'],
+        ['e.telefone_alt', 'telefone'],
+    ], $termo, $parametros);
+}
+
+function pesquisa_resultado_criancas_atendimento(PDO $pdo, $termo, $limite) {
+    $parametros = [];
+    $condicao = pesquisa_condicao_crianca_para_atendimento($termo, $parametros);
+    $where = "c.ativo = TRUE AND c.eliminado_em IS NULL AND {$condicao}";
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*)
+         FROM criancas c INNER JOIN encarregados e ON e.id = c.encarregado_id
+         WHERE {$where}"
+    );
+    $stmt->execute($parametros);
+    $total = (int) $stmt->fetchColumn();
+
+    $parametrosLinhas = $parametros;
+    $parametrosLinhas[] = trim((string) $termo);
+    $parametrosLinhas[] = pesquisa_escapar_like(trim((string) $termo)) . '%';
+    $parametrosLinhas[] = $limite;
+    $stmt = $pdo->prepare(
+        "SELECT c.id, c.nome, c.numero_processo, e.nome AS encarregado_nome, e.telefone
+         FROM criancas c
+         INNER JOIN encarregados e ON e.id = c.encarregado_id
+         WHERE {$where}
+         ORDER BY CASE
+             WHEN c.numero_processo = ? THEN 0
+             WHEN c.numero_processo LIKE ? ESCAPE '\\\\' THEN 1
+             ELSE 2
+         END, c.nome, c.id
+         LIMIT ?"
+    );
+    $stmt->execute($parametrosLinhas);
+
+    return ['itens' => $stmt->fetchAll(), 'total' => $total];
+}
+
+function pesquisa_condicao_crianca_externa($termo, array &$parametros) {
+    return pesquisa_condicao_crianca_para_atendimento($termo, $parametros);
+}
+
+function pesquisa_resultado_criancas_externas(PDO $pdo, $termo, $limite) {
+    $parametros = [];
+    $condicao = pesquisa_condicao_crianca_externa($termo, $parametros);
+    $where = "c.ativo = TRUE AND c.eliminado_em IS NULL AND {$condicao}";
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*)
+         FROM criancas c INNER JOIN encarregados e ON e.id = c.encarregado_id
+         WHERE {$where}"
+    );
+    $stmt->execute($parametros);
+    $total = (int) $stmt->fetchColumn();
+
+    $parametrosLinhas = $parametros;
+    $parametrosLinhas[] = trim((string) $termo);
+    $parametrosLinhas[] = pesquisa_escapar_like(trim((string) $termo)) . '%';
+    $parametrosLinhas[] = $limite;
+    $stmt = $pdo->prepare(
+        "SELECT c.id, c.numero_processo
+         FROM criancas c
+         INNER JOIN encarregados e ON e.id = c.encarregado_id
+         WHERE {$where}
+         ORDER BY CASE
+             WHEN c.numero_processo = ? THEN 0
+             WHEN c.numero_processo LIKE ? ESCAPE '\\\\' THEN 1
+             ELSE 2
+         END, c.numero_processo, c.id
+         LIMIT ?"
+    );
+    $stmt->execute($parametrosLinhas);
+
+    return ['itens' => $stmt->fetchAll(), 'total' => $total];
+}
+
+function pesquisa_resultado_atendimentos_dia(PDO $pdo, $termo, $limite) {
+    $parametros = [date('Y-m-d')];
+    $condicao = '1 = 1';
+    if (trim((string) $termo) !== '') {
+        $condicao = pesquisa_condicao_texto([
+            ['c.nome', 'nome'],
+            ['c.numero_processo', 'prefixo'],
+        ], $termo, $parametros);
+    }
+    $where = "DATE(a.criado_em) = ? AND c.ativo = TRUE
+        AND c.eliminado_em IS NULL AND {$condicao}";
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*)
+         FROM atendimentos a
+         INNER JOIN criancas c ON c.id = a.crianca_id
+         WHERE {$where}"
+    );
+    $stmt->execute($parametros);
+    $total = (int) $stmt->fetchColumn();
+
+    $parametrosLinhas = $parametros;
+    $parametrosLinhas[] = $limite;
+    $stmt = $pdo->prepare(
+        "SELECT a.id, a.estado, a.criado_em,
+                c.nome AS crianca_nome, c.numero_processo
+         FROM atendimentos a
+         INNER JOIN criancas c ON c.id = a.crianca_id
+         WHERE {$where}
+         ORDER BY a.criado_em, a.id
+         LIMIT ?"
+    );
+    $stmt->execute($parametrosLinhas);
+    $itens = agrupar_vacinas_atendimento($pdo, $stmt->fetchAll());
+
+    return ['itens' => $itens, 'total' => $total];
+}
+
+function pesquisa_executar(PDO $pdo, $modulo, $termo, $limite = 50, array $filtros = []) {
     $limite = max(20, min(50, (int) $limite));
     if ($modulo === 'criancas') {
         return pesquisa_resultado_criancas($pdo, $termo, $limite);
@@ -219,6 +420,18 @@ function pesquisa_executar(PDO $pdo, $modulo, $termo, $limite = 50) {
     }
     if ($modulo === 'utilizadores') {
         return pesquisa_resultado_utilizadores($pdo, $termo, $limite);
+    }
+    if ($modulo === 'stock') {
+        return pesquisa_resultado_stock($pdo, $termo, (int) ($filtros['vacina_id'] ?? 0), $limite);
+    }
+    if ($modulo === 'atendimento_criancas') {
+        return pesquisa_resultado_criancas_atendimento($pdo, $termo, $limite);
+    }
+    if ($modulo === 'atendimentos_dia') {
+        return pesquisa_resultado_atendimentos_dia($pdo, $termo, $limite);
+    }
+    if ($modulo === 'vacinacao_externa') {
+        return pesquisa_resultado_criancas_externas($pdo, $termo, $limite);
     }
     throw new InvalidArgumentException('Módulo de pesquisa inválido.');
 }
@@ -231,10 +444,18 @@ function pesquisa_exigir_termo($termo) {
     return preg_match('/^.{2,}$/us', $termo) === 1 || preg_match('/^\d+$/', $termo) === 1;
 }
 
-function pesquisa_renderizar_linhas($modulo, array $itens, $mensagemVazia) {
+function pesquisa_renderizar_vazio($modulo, $mensagemVazia) {
+    $config = pesquisa_modulos()[$modulo];
+    if (($config['tipo'] ?? '') === 'lista') {
+        echo '<li class="vazio">' . e($mensagemVazia) . '</li>';
+        return;
+    }
+    echo '<tr><td class="vazio" colspan="' . (int) $config['colspan'] . '">' . e($mensagemVazia) . '</td></tr>';
+}
+
+function pesquisa_renderizar_linhas($modulo, array $itens, $mensagemVazia, array $limiares = []) {
     if (!$itens) {
-        $colspan = pesquisa_modulos()[$modulo]['colspan'];
-        echo '<tr><td class="vazio" colspan="' . (int) $colspan . '">' . e($mensagemVazia) . '</td></tr>';
+        pesquisa_renderizar_vazio($modulo, $mensagemVazia);
         return;
     }
 
@@ -244,6 +465,15 @@ function pesquisa_renderizar_linhas($modulo, array $itens, $mensagemVazia) {
             $crianca = $item;
         } elseif ($modulo === 'encarregados') {
             $encarregado = $item;
+        } elseif ($modulo === 'stock') {
+            $lote = $item;
+            $estado = estado_stock_lote($lote, $limiares);
+        } elseif ($modulo === 'atendimento_criancas') {
+            $crianca = $item;
+        } elseif ($modulo === 'atendimentos_dia') {
+            $atendimento = $item;
+        } elseif ($modulo === 'vacinacao_externa') {
+            $crianca = $item;
         } else {
             $funcionario = $item;
         }
