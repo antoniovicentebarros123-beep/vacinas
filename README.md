@@ -48,7 +48,7 @@ Este sistema de .htaccess é **exclusivo para desenvolvimento local**. Em produ�
   - `layout.css` - Layout responsivo e grade
   - `paginas/` - Estilos específicos por página (login.css, painel.css)
   - `previa.css` - Estilos para modo de pré-visualização
-  - `impressao.css` - Estilos para impressão
+  - `impressao.css` - Impressão do cartão em A5 por defeito ou A4, a preto e branco
 - `public/assets/js/` - JavaScript modular
   - `ui/dom.js` - Criação de elementos segura contra XSS
   - `ui/login.js` e `ui/painel.js` - Interface original do sistema

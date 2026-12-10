@@ -5,9 +5,22 @@
 
 require_once __DIR__ . '/../app/core/criancas.php';
 require_once __DIR__ . '/../app/core/vacinacao.php';
+require_once __DIR__ . '/../app/core/faltosos.php';
 ini_set('display_errors', config('display_errors', false) ? '1' : '0');
 iniciar_sessao_segura();
 exigirPermissao('cartao.segunda_via');
+
+$pedidoImprimir = $_SERVER['REQUEST_METHOD'] === 'POST';
+$formatoImpressao = 'A5';
+if ($pedidoImprimir) {
+    exigirPermissao('cartao.imprimir');
+    exigir_post_csrf();
+    $formatoImpressao = is_string($_POST['formato'] ?? null) ? $_POST['formato'] : '';
+    if (!in_array($formatoImpressao, ['A5', 'A4'], true)) {
+        http_response_code(400);
+        exit('Formato de impressão inválido.');
+    }
+}
 
 $pdo = conexao_app();
 $id = isset($_GET['id']) && is_scalar($_GET['id']) ? (int) $_GET['id'] : 0;
@@ -18,10 +31,46 @@ if (!$crianca || (int) $crianca['ativo'] !== 1 || $crianca['eliminado_em'] !== n
 }
 
 $historicoValido = [];
+$dosesAnuladas = [];
 foreach (listar_historico_crianca($pdo, $id) as $registo) {
     if ($registo['anulacao_id'] === null) {
         $historicoValido[] = $registo;
+    } else {
+        $dosesAnuladas[] = (int) $registo['vacina_id'] . ':' . (int) $registo['numero_dose'];
     }
+}
+$oportunidades = listar_oportunidades_calendario($pdo);
+$vacinacoesValidas = listar_vacinacoes_validas_faltosos($pdo, $id);
+$estadoCalendario = calcular_estado_calendario(
+    $crianca,
+    $oportunidades,
+    $vacinacoesValidas,
+    date('Y-m-d'),
+    faltosos_dias_aviso($pdo)
+);
+$dosesPorFazer = array_values(array_filter($estadoCalendario, function (array $dose) {
+    return !$dose['feita'];
+}));
+$dosesPorFazer = array_values(array_filter($dosesPorFazer, function (array $dose) use ($dosesAnuladas) {
+    return !in_array((int) $dose['vacina_id'] . ':' . (int) $dose['numero_dose'], $dosesAnuladas, true);
+}));
+$dataEmissao = date('d/m/Y H:i');
+$emissor = (string) ($_SESSION['utilizador_nome'] ?? '—');
+$localidadePosto = obter_configuracao_bd($pdo, 'localidade_posto', '');
+$contactosPosto = obter_configuracao_bd($pdo, 'contacto_posto', '');
+$logoPosto = __DIR__ . '/assets/img/logo.png';
+$imprimirAutomaticamente = false;
+if ($pedidoImprimir) {
+    registrar_auditoria(
+        $pdo,
+        'cartoes_vacinacao',
+        $id,
+        'imprimir_segunda_via',
+        'formato',
+        null,
+        $formatoImpressao
+    );
+    $imprimirAutomaticamente = true;
 }
 $podeImprimir = can(perfil_atual(), 'cartao.imprimir');
 $scriptPagina = 'cartao.js';
@@ -38,7 +87,15 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
     <div class="modulo-acoes">
         <a class="botao botao-secundario" href="<?php echo e(url_publica() . 'crianca_detalhe.php?id=' . $crianca['id']); ?>">Voltar à ficha</a>
         <?php if ($podeImprimir): ?>
-            <button class="botao" type="button" data-acao="imprimir-cartao">Imprimir</button>
+            <form method="POST" action="<?php echo e(url_publica() . 'cartao_vacinas.php?id=' . (int) $id); ?>" class="formato-impressao">
+                <?php echo csrf_field(); ?>
+                <label for="formato-impressao">Formato</label>
+                <select id="formato-impressao" name="formato">
+                    <option value="A5"<?php echo $formatoImpressao === 'A5' ? ' selected' : ''; ?>>A5</option>
+                    <option value="A4"<?php echo $formatoImpressao === 'A4' ? ' selected' : ''; ?>>A4</option>
+                </select>
+                <button class="botao" type="submit" data-acao="imprimir-cartao">Imprimir</button>
+            </form>
         <?php endif; ?>
     </div>
 </section>
@@ -47,14 +104,19 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
     <div class="mensagem mensagem-aviso" role="alert">Consulta apenas. A impressão da 2.ª via é feita pela enfermagem ou administração.</div>
 <?php endif; ?>
 
-<article class="cartao cartao-documento" aria-labelledby="titulo-cartao">
+<article class="cartao cartao-documento" aria-labelledby="titulo-cartao" data-formato-impressao="<?php echo e($formatoImpressao); ?>" data-imprimir-automatico="<?php echo $imprimirAutomaticamente ? 'true' : 'false'; ?>">
     <header class="cartao-documento-cabecalho">
         <div>
             <p class="cartao-documento-posto"><?php echo e(nome_posto()); ?></p>
+            <?php if ($localidadePosto !== ''): ?><p><?php echo e($localidadePosto); ?></p><?php endif; ?>
+            <?php if ($contactosPosto !== ''): ?><p>Contactos: <?php echo e($contactosPosto); ?></p><?php endif; ?>
             <h2 id="titulo-cartao">Cartão de Vacinação Infantil</h2>
-            <p>2.ª via · Emitido em <?php echo e(date('d/m/Y')); ?></p>
+            <p class="cartao-segunda-via">2.ª VIA</p>
+            <p>Emitido em <?php echo e($dataEmissao); ?> por <?php echo e($emissor); ?></p>
         </div>
-        <div class="cartao-documento-selo"><img src="<?php echo e(url_base()); ?>assets/img/logo.png" alt="Centro Médico Hospitalar Maria de Fátima" width="70" height="70"></div>
+        <?php if (is_file($logoPosto)): ?>
+            <div class="cartao-documento-selo"><img src="<?php echo e(url_base()); ?>assets/img/logo.png" alt="Centro Médico Hospitalar Maria de Fátima" width="70" height="70"></div>
+        <?php endif; ?>
     </header>
 
     <section class="cartao-documento-dados" aria-label="Dados da criança e do encarregado">
@@ -80,29 +142,45 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
         </div>
     </section>
 
-    <section class="cartao-documento-historico" aria-label="Histórico de vacinações válidas">
-        <h3>Vacinações válidas</h3>
-        <?php if (!$historicoValido): ?>
-            <p class="vazio">Ainda não há vacinações válidas registadas.</p>
+    <section class="cartao-documento-historico" aria-label="Vacinações e doses por fazer">
+        <h3>Vacinações registadas e doses por fazer</h3>
+        <?php if (!$historicoValido && !$dosesPorFazer): ?>
+            <p class="vazio">Não há vacinações nem doses por fazer no calendário actual.</p>
         <?php else: ?>
             <div class="tabela-container"><table class="tabela">
-                <caption class="sr-only">Vacinações válidas por ordem cronológica</caption>
-                <thead><tr><th scope="col">Data</th><th scope="col">Vacina</th><th scope="col">Dose</th><th scope="col">Origem</th><th scope="col">Lote</th><th scope="col">Profissional</th></tr></thead>
-                <tbody><?php foreach ($historicoValido as $registo): ?><tr>
-                    <td><?php echo e(data_pt_simples($registo['data_administracao'])); ?></td>
-                    <td><?php echo e($registo['vacina_nome']); ?></td>
-                    <td><?php echo e($registo['numero_dose']); ?></td>
-                    <td><?php echo $registo['origem'] === 'externa' ? 'Externa' : 'Posto'; ?></td>
-                    <td><?php echo e($registo['origem'] === 'externa' ? 'Não aplicável' : ($registo['numero_lote'] ?: '—')); ?></td>
-                    <td><?php echo e($registo['origem'] === 'externa' ? ($registo['administrado_por_nome'] ?: 'Não identificado') : ($registo['administrado_por'] ?: 'Não identificado')); ?></td>
-                </tr><?php endforeach; ?></tbody>
+                <caption class="sr-only">Vacinações válidas e doses por fazer</caption>
+                <thead><tr><th scope="col">Data prevista / administração</th><th scope="col">Vacina</th><th scope="col">Dose</th><th scope="col">Estado</th><th scope="col">Origem</th><th scope="col">Lote</th><th scope="col">Profissional</th></tr></thead>
+                <tbody>
+                    <?php foreach ($historicoValido as $registo): ?>
+                        <tr>
+                            <td><?php echo e(data_pt_simples($registo['data_administracao'])); ?></td>
+                            <td><?php echo e($registo['vacina_nome']); ?></td>
+                            <td><?php echo e($registo['numero_dose']); ?></td>
+                            <td>Registada</td>
+                            <td><?php echo $registo['origem'] === 'externa' ? 'Externa' : 'Posto'; ?></td>
+                            <td><?php echo e($registo['origem'] === 'externa' ? 'Não aplicável' : ($registo['numero_lote'] ?: '—')); ?></td>
+                            <td><?php echo e($registo['origem'] === 'externa' ? ($registo['administrado_por_nome'] ?: 'Não identificado') : ($registo['administrado_por'] ?: 'Não identificado')); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php foreach ($dosesPorFazer as $dose): ?>
+                        <tr>
+                            <td><?php echo e(data_pt_simples($dose['data_prevista'])); ?></td>
+                            <td><?php echo e($dose['vacina_nome']); ?></td>
+                            <td><?php echo e($dose['numero_dose']); ?></td>
+                            <td>Por fazer<?php echo $dose['validar_clinica'] ? ' · validar clinicamente' : ''; ?></td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
             </table></div>
         <?php endif; ?>
     </section>
 
     <footer class="cartao-documento-rodape">
-        <p>Este documento inclui apenas vacinações válidas. Vacinações anuladas não constam do histórico.</p>
-        <p>Gerado pelo sistema em <?php echo e(date('d/m/Y H:i')); ?>.</p>
+        <p>Este documento inclui apenas vacinações válidas. Vacinações anuladas não constam do histórico. Datas previstas são indicativas.</p>
+        <p>2.ª via emitida em <?php echo e($dataEmissao); ?> por <?php echo e($emissor); ?>.</p>
     </footer>
 </article>
 

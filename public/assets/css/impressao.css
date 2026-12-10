@@ -1,8 +1,27 @@
-/* Impressão do cartão de vacinas (Fase 6). Esqueleto: esconde a navegação ao imprimir. */
+@page cartao-a5 {
+  size: A5 portrait;
+  margin: 8mm;
+}
+
+@page cartao-a4 {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
 @media print {
   .barra-lateral, .topo, .saltar, .botao, .indicador-sync { display: none !important; }
   .aplicacao { display: block; }
-  body { background: #fff; color: #000; font-size: 11pt; }
-  .cartao { box-shadow: none; border: 1px solid #999; break-inside: avoid; }
+  body { background: #fff; color: #000; font-size: 9pt; }
+  .cartao { box-shadow: none; border: 1px solid #000; }
+  .cartao-documento { page: cartao-a5; color: #000; }
+  .cartao-documento[data-formato-impressao="A4"] { page: cartao-a4; }
+  .cartao-documento-cabecalho, .cartao-documento-dados, .cartao-documento-rodape { break-inside: avoid; }
+  .cartao-documento-historico, .cartao-documento .tabela-container { overflow: visible; }
+  .cartao-documento .tabela { width: 100%; font-size: 7pt; }
+  .cartao-documento .tabela th, .cartao-documento .tabela td { padding: 2mm 1mm; color: #000; border-color: #000; }
+  .cartao-documento .tabela thead { display: table-header-group; }
+  .cartao-documento .tabela tr { break-inside: avoid; page-break-inside: avoid; }
+  .cartao-documento-cabecalho h2, .cartao-documento-dados h3, .cartao-documento-historico h3 { color: #000; }
+  .cartao-documento-selo { background: #fff; color: #000; }
   a { color: #000; text-decoration: none; }
 }

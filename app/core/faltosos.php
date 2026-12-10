@@ -30,7 +30,7 @@ function data_mais_dias($data, $dias) {
 }
 
 function listar_oportunidades_calendario(PDO $pdo) {
-    $stmt = $pdo->query(
+    $stmt = $pdo->prepare(
         'SELECT c.*, v.nome AS vacina_nome
          FROM calendario_vacinal c
          INNER JOIN vacinas v ON v.id = c.vacina_id
@@ -38,6 +38,7 @@ function listar_oportunidades_calendario(PDO $pdo) {
            AND v.ativo = TRUE AND v.eliminado_em IS NULL
          ORDER BY c.idade_ideal_meses, c.id'
     );
+    $stmt->execute();
     return $stmt->fetchAll();
 }
 
