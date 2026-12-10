@@ -9,6 +9,30 @@
         return formulario.dataset.pesquisaApi;
     }
 
+    function nomeFormulario(formulario) {
+        return formulario.dataset.pesquisa || formulario.id || formulario.name || '(sem identificação)';
+    }
+
+    function seletorOpcional(atributo, raiz) {
+        if (typeof atributo !== 'string' || atributo.trim() === '') return null;
+        try {
+            return (raiz || document).querySelector(atributo);
+        } catch (erro) {
+            return null;
+        }
+    }
+
+    function seletorObrigatorio(formulario, atributo, rotulo) {
+        const elemento = seletorOpcional(atributo);
+        if (!elemento) {
+            console.error(
+                '[pesquisa-dinamica] Formulário "' + nomeFormulario(formulario)
+                + '" sem ' + rotulo + ' válido.'
+            );
+        }
+        return elemento;
+    }
+
     function nomeCampoPesquisa(formulario) {
         return formulario.dataset.pesquisaCampo || 'q';
     }
@@ -47,7 +71,7 @@
         url.search = parametros.toString();
         window.history.replaceState(null, '', url.pathname + url.search + url.hash);
 
-        const exportar = document.querySelector(formulario.dataset.pesquisaExportar || '');
+        const exportar = seletorOpcional(formulario.dataset.pesquisaExportar);
         if (exportar && exportar.dataset.pesquisaUrlBase) {
             const urlExportar = new URL(exportar.dataset.pesquisaUrlBase, window.location.href);
             urlExportar.search = parametros.toString();
@@ -57,18 +81,32 @@
 
     function iniciar(formulario) {
         const apenasFiltros = formulario.dataset.pesquisaModo === 'filtros';
+        if (typeof obterApi(formulario) !== 'string' || obterApi(formulario).trim() === '') {
+            console.error(
+                '[pesquisa-dinamica] Formulário "' + nomeFormulario(formulario)
+                + '" sem data-pesquisa-api.'
+            );
+            return;
+        }
         const campo = apenasFiltros
             ? null
-            : formulario.querySelector('input[name="' + nomeCampoPesquisa(formulario) + '"]');
-        const alvo = document.querySelector(formulario.dataset.pesquisaAlvo || '');
-        const contador = document.querySelector(formulario.dataset.pesquisaContador || '');
-        const estado = document.querySelector(formulario.dataset.pesquisaEstado || '');
-        const paginacao = document.querySelector(formulario.dataset.pesquisaPaginacao || '');
-        const envoltorio = document.querySelector(formulario.dataset.pesquisaEnvoltorio || '');
-        const totalElemento = document.querySelector(formulario.dataset.pesquisaTotal || '');
-        const doses = document.querySelector(formulario.dataset.pesquisaDoses || '');
-        const alertas = document.querySelector(formulario.dataset.pesquisaAlertas || '');
-        if ((!campo && !apenasFiltros) || !alvo) return;
+            : seletorOpcional('input[name="' + nomeCampoPesquisa(formulario) + '"]', formulario);
+        if (!apenasFiltros && !campo) {
+            console.error(
+                '[pesquisa-dinamica] Formulário "' + nomeFormulario(formulario)
+                + '" sem campo de pesquisa válido.'
+            );
+            return;
+        }
+        const alvo = seletorObrigatorio(formulario, formulario.dataset.pesquisaAlvo, 'data-pesquisa-alvo');
+        if (!alvo) return;
+        const contador = seletorOpcional(formulario.dataset.pesquisaContador);
+        const estado = seletorOpcional(formulario.dataset.pesquisaEstado);
+        const paginacao = seletorOpcional(formulario.dataset.pesquisaPaginacao);
+        const envoltorio = seletorOpcional(formulario.dataset.pesquisaEnvoltorio);
+        const totalElemento = seletorOpcional(formulario.dataset.pesquisaTotal);
+        const doses = seletorOpcional(formulario.dataset.pesquisaDoses);
+        const alertas = seletorOpcional(formulario.dataset.pesquisaAlertas);
 
         const htmlInicial = alvo.innerHTML;
         const alvoOcultoInicial = alvo.hidden;
