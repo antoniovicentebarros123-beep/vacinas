@@ -75,6 +75,16 @@ Este sistema de .htaccess é **exclusivo para desenvolvimento local**. Em produ�
 - ✅ Layout responsivo com barra lateral e grade de cartões
 - ✅ Lista de faltosos agregada por criança, com filtros combináveis e pesquisa dinâmica
 - ✅ Relatório geral reservado à administração, com impressão e exportação CSV por período
+- ✅ Preparação manual de avisos WhatsApp para faltosos, com registo auditável e sem dados clínicos
+
+### Avisos WhatsApp
+O sistema regista o contacto antes de abrir o WhatsApp e prepara uma mensagem manual
+que contém apenas o primeiro nome da criança e o convite para visitar o centro. Não
+é usada uma API nem são enviados dados clínicos. A funcionalidade pode ser controlada
+pelas configurações `whatsapp_faltosos_ativo`, `whatsapp_indicativo` (por defeito,
+`244`) e `whatsapp_mensagem_modelo` (`{centro}` e `{primeiro_nome}` são os marcadores
+disponíveis). A integração automática com a API oficial da Meta fica prevista para
+uma fase 2, sujeita a análise de consentimento, privacidade e custos.
 
 ### Modo pré-visualização
 > ⚠️ **Removido na Fase 1b:** O sistema agora requer autenticação real para acessar o painel.

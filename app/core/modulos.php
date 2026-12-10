@@ -6,9 +6,7 @@
 require_once __DIR__ . '/helpers.php';
 
 // Permissões reservadas para pontos futuros; não são consultadas por can().
-const PERMISSOES_RESERVADAS = [
-    'whatsapp.preparar' => ['administrador', 'enfermeiro', 'recepcao'],
-];
+const PERMISSOES_RESERVADAS = [];
 
 function conexao_app() {
     static $pdo = null;
@@ -84,6 +82,7 @@ function matriz_permissoes() {
         'funcionario.listar' => ['administrador'],
         'pesquisa.utilizadores' => ['administrador'],
         'pesquisa.faltosos' => ['administrador', 'enfermeiro', 'recepcao'],
+        'whatsapp.preparar' => ['administrador', 'enfermeiro', 'recepcao'],
         'funcionario.criar' => ['administrador'],
         'funcionario.editar' => ['administrador'],
         'funcionario.desativar' => ['administrador'],

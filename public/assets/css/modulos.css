@@ -112,6 +112,8 @@
 .relatorio-geral-seccao h3 { margin-top: 0; }
 .relatorio-geral-periodo { margin: 1rem 0; }
 .relatorio-geral-resultados .tabela { min-width: 100%; }
+.whatsapp-preparar-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.whatsapp-preparar-form .ajuda { flex-basis: 100%; font-size: var(--t-pequeno); }
 .formato-impressao { display: flex; align-items: center; gap: 0.5rem; }
 .cartao-documento { width: 100%; min-width: 0; max-width: 62rem; margin: 0 auto; border-top: 5px solid var(--azul-petroleo); }
 .cartao-documento .tabela-container { min-width: 0; max-width: 100%; }

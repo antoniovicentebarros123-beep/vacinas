@@ -4,6 +4,7 @@
  */
 
 require_once __DIR__ . '/../app/core/pesquisa.php';
+require_once __DIR__ . '/../app/core/whatsapp.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
 exigirPermissao('faltoso.listar');
@@ -38,7 +39,8 @@ $filtros = [
     'pagina' => $pagina,
 ];
 $resultado = listar_faltosos_recepcao($pdo, $filtros, 20);
-$whatsappAtivo = obter_configuracao_bd($pdo, 'whatsapp_faltosos_ativo', '0') === '1';
+$whatsappAtivo = obter_configuracao_bd($pdo, 'whatsapp_faltosos_ativo', '1') === '1';
+$whatsappIndicativo = obter_configuracao_bd($pdo, 'whatsapp_indicativo', '244');
 
 $stmtBairros = $pdo->prepare('SELECT id, nome FROM bairros WHERE ativo = TRUE ORDER BY nome, id');
 $stmtBairros->execute();
@@ -73,6 +75,7 @@ $paginacao['ordem'] = $ordem;
 $paginacao['sentido'] = $sentido;
 $tituloPagina = 'Faltosos';
 $menuAtual = 'faltosos.php';
+$scriptPagina = 'whatsapp-faltosos.js';
 require __DIR__ . '/../app/views/partials/modulo_inicio.php';
 ?>
 

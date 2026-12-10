@@ -111,3 +111,23 @@ Após confirmar todos os testes manuais:
 - Fase 4: Implementar contactos e stock
 - Fase 6: Implementar relatórios
 - Fase 7: Implementar administração de utilizadores
+
+## Âmbito adicional: aviso WhatsApp manual (fase 1)
+
+O âmbito inclui a preparação manual de um aviso WhatsApp para uma criança faltosa.
+O utilizador confirma e envia a mensagem no WhatsApp; o sistema não usa API, não
+envia mensagens automaticamente e regista o contacto antes de abrir o link. A
+mensagem contém apenas o primeiro nome da criança, o centro e um convite para
+visitar o centro, sem vacinações, doses, doenças ou datas clínicas.
+
+As configurações `whatsapp_faltosos_ativo`, `whatsapp_indicativo` (por defeito,
+`244`) e `whatsapp_mensagem_modelo` controlam a funcionalidade. O modelo admite os
+marcadores `{centro}` e `{primeiro_nome}`.
+
+### Cronograma
+
+- **Fase 1:** aviso manual, sem API, com confirmação pelo utilizador, registo de
+  auditoria e controlos de permissão.
+- **Fase 2:** avaliar e, após aprovação de privacidade, consentimento e custos,
+  integrar a API oficial da Meta para envio automático. Esta integração não faz
+  parte da fase actual.

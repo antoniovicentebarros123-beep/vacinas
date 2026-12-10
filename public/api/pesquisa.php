@@ -4,6 +4,7 @@
  */
 
 require_once __DIR__ . '/../../app/core/pesquisa.php';
+require_once __DIR__ . '/../../app/core/whatsapp.php';
 ini_set('display_errors', '0');
 header('Referrer-Policy: same-origin');
 
@@ -103,7 +104,8 @@ try {
     $filtros['q'] = $termo;
     $pdo = conexao_app();
     if ($modulo === 'faltosos') {
-        $whatsappAtivo = obter_configuracao_bd($pdo, 'whatsapp_faltosos_ativo', '0') === '1';
+        $whatsappAtivo = obter_configuracao_bd($pdo, 'whatsapp_faltosos_ativo', '1') === '1';
+        $whatsappIndicativo = obter_configuracao_bd($pdo, 'whatsapp_indicativo', '244');
     }
     $resultado = pesquisa_executar($pdo, $modulo, $termo, 50, $filtros);
     $itens = $resultado['itens'];
