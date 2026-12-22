@@ -10,6 +10,7 @@ exigirPermissao($id > 0 ? 'crianca.editar' : 'crianca.criar');
 $pdo = conexao_app();
 $modoDemonstracao = autopreenchimento_ativo($pdo);
 $autopreenchimentoDisponivel = $id === 0 && $modoDemonstracao && can(perfil_atual(), 'autopreenchimento.usar');
+$podeCriarEncarregadoDemo = $autopreenchimentoDisponivel && can(perfil_atual(), 'encarregado.criar_editar');
 $crianca = $id > 0 ? obter_crianca($pdo, $id) : false;
 if ($id > 0 && !$crianca) {
     http_response_code(404);
@@ -103,7 +104,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
             <div class="campo campo-amplo">
                 <label for="nome">Nome completo *</label>
                 <?php if ($autopreenchimentoDisponivel): ?>
-                <div class="autopreenchimento-campo" data-autopreenchimento data-autopreenchimento-tipo="crianca" data-autopreenchimento-api="<?php echo e(url_publica() . 'api/autopreenchimento.php'); ?>">
+                <div class="autopreenchimento-campo" data-autopreenchimento data-autopreenchimento-tipo="crianca" data-autopreenchimento-api="<?php echo e(url_publica() . 'api/autopreenchimento.php'); ?>"<?php if ($podeCriarEncarregadoDemo): ?> data-autopreenchimento-criar-api="<?php echo e(url_publica() . 'api/autopreenchimento_criar_encarregado.php'); ?>"<?php endif; ?>>
                 <?php endif; ?>
                 <input type="text" id="nome" name="nome" value="<?php echo e($dados['nome']); ?>" maxlength="100" required autofocus<?php if ($autopreenchimentoDisponivel): ?> role="combobox" aria-autocomplete="list" aria-controls="sugestoes-autopreenchimento" aria-expanded="false"<?php endif; ?>>
                 <?php if ($autopreenchimentoDisponivel): ?>
@@ -138,8 +139,11 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <span class="ajuda"><a href="<?php echo e(url_publica() . 'encarregado_form.php'); ?>">Cadastrar um novo encarregado</a></span>
+                <span class="ajuda"><a href="<?php echo e(url_publica() . 'encarregado_form.php'); ?>">Registar primeiro o encarregado</a></span>
                 <a id="autopreenchimento-encarregado-em-falta" class="ajuda" href="<?php echo e(url_publica() . 'encarregado_form.php'); ?>" hidden></a>
+                <?php if ($podeCriarEncarregadoDemo): ?>
+                    <button id="autopreenchimento-criar-encarregado" class="botao botao-secundario" type="button" hidden>Criar este encarregado</button>
+                <?php endif; ?>
             </div>
             <div class="campo campo-amplo">
                 <label for="observacoes">Observações gerais</label>

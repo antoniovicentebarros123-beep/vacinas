@@ -24,6 +24,7 @@ function element(id) {
         value: '',
         textContent: '',
         hidden: false,
+        disabled: false,
         children: [],
         options: [],
         listeners: {},
@@ -35,17 +36,33 @@ function element(id) {
         },
         setAttribute: function (name, value) { this.attributes[name] = String(value); },
         removeAttribute: function (name) { delete this.attributes[name]; },
-        appendChild: function (child) { this.children.push(child); },
+        appendChild: function (child) {
+            this.children.push(child);
+            if (Array.isArray(this.options)) this.options.push(child);
+        },
         replaceChildren: function () { this.children = Array.from(arguments); }
     };
 }
 
-async function exercise(type) {
+async function exercise(type, semEncarregado = false) {
     const errors = [];
     const requests = [];
+    const pedidosCriacao = [];
+    const toasts = [];
+    let confirmacoes = 0;
+    let enviosFormulario = 0;
     const timers = [];
     const list = element('suggestions');
     const live = element('live');
+    const linkEncarregado = element('autopreenchimento-encarregado-em-falta');
+    const botaoCriarEncarregado = element('autopreenchimento-criar-encarregado');
+    linkEncarregado.hidden = true;
+    botaoCriarEncarregado.hidden = true;
+    const csrf = { value: 'csrf-demo-token' };
+    const form = {
+        elements: { namedItem: function (name) { return name === 'csrf_token' ? csrf : null; } },
+        submit: function () { enviosFormulario++; }
+    };
     const fields = {
         nome: element('nome'),
         data_nascimento: element('data_nascimento'),
@@ -58,10 +75,8 @@ async function exercise(type) {
         bairro_id: element('bairro_id'),
         novo_bairro: element('novo_bairro')
     };
-    fields.encarregado_id.options = [
-        { value: '', textContent: 'Seleccione' },
-        { value: '73', textContent: 'Amélia Kiala — 900000001' }
-    ];
+    fields.encarregado_id.options = [{ value: '', textContent: 'Seleccione' }];
+    if (!semEncarregado) fields.encarregado_id.options.push({ value: '73', textContent: 'Amélia Kiala — 900000001' });
     fields.bairro_id.options = [
         { value: '', textContent: 'Não informado' },
         { value: '8', textContent: 'Bairro Horizonte' }
@@ -69,7 +84,8 @@ async function exercise(type) {
     const config = {
         dataset: {
             autopreenchimentoApi: '/public/api/autopreenchimento.php',
-            autopreenchimentoTipo: type
+            autopreenchimentoTipo: type,
+            autopreenchimentoCriarApi: type === 'crianca' ? '/public/api/autopreenchimento_criar_encarregado.php' : ''
         },
         querySelector: function (selector) {
             if (selector === '[role="listbox"]') return list;
@@ -79,7 +95,7 @@ async function exercise(type) {
         contains: function () { return true; }
     };
     const field = fields.nome;
-    field.form = {};
+    field.form = form;
     field.closest = function () { return config; };
     field.setAttribute = element('').setAttribute;
     field.removeAttribute = element('').removeAttribute;
@@ -89,7 +105,11 @@ async function exercise(type) {
         listeners: {},
         addEventListener: function (name, callback) { this.listeners[name] = callback; },
         querySelectorAll: function () { return [field]; },
-        getElementById: function (id) { return fields[id] || null; },
+        getElementById: function (id) {
+            return fields[id]
+                || (id === linkEncarregado.id ? linkEncarregado : null)
+                || (id === botaoCriarEncarregado.id ? botaoCriarEncarregado : null);
+        },
         createElement: function (tag) {
             const node = element(tag);
             node.scrollIntoView = function () {};
@@ -106,7 +126,16 @@ async function exercise(type) {
             return timers.length;
         },
         clearTimeout: function () {},
-        Alerta: { toast: function () { return Promise.resolve(); } }
+        Alerta: {
+            toast: function (tipoToast, mensagem) {
+                toasts.push({ tipo: tipoToast, mensagem: mensagem });
+                return Promise.resolve();
+            },
+            confirmar: function () {
+                confirmacoes++;
+                return Promise.resolve(true);
+            }
+        }
     };
     const context = {
         document: document,
@@ -114,9 +143,22 @@ async function exercise(type) {
         URL: URL,
         AbortController: AbortController,
         Event: FakeEvent,
-        fetch: async function (url) {
+        URLSearchParams: URLSearchParams,
+        fetch: async function (url, options) {
             requests.push(String(url));
             const parsed = new URL(url, 'http://localhost');
+            if (options && options.method === 'POST') {
+                pedidosCriacao.push({ url: String(url), options: options });
+                return {
+                    ok: true,
+                    json: async function () {
+                        return {
+                            ok: true,
+                            encarregado: { id: 99, nome: 'Amélia Kiala', telefone: '900000001', existente: false }
+                        };
+                    }
+                };
+            }
             if (parsed.searchParams.has('q')) {
                 return {
                     ok: true,
@@ -154,7 +196,20 @@ async function exercise(type) {
     verify(fields.nome.value === (type === 'crianca' ? 'Lina Demo' : 'Amélia Kiala'), type + ': nome preenchido');
     if (type === 'crianca') {
         verify(fields.data_nascimento.value === '2022-05-04' && fields.sexo.value === 'F', 'criança: data e sexo preenchidos');
-        verify(fields.encarregado_id.value === '73', 'criança: encarregado seleccionado por nome exacto');
+        if (semEncarregado) {
+            verify(fields.encarregado_id.value === '', 'criança: encarregado inexistente não é escolhido');
+            verify(!botaoCriarEncarregado.hidden && linkEncarregado.hidden, 'criança: botão de criação surge apenas quando falta encarregado');
+            await botaoCriarEncarregado.listeners.click();
+            await new Promise(function (resolve) { setImmediate(resolve); });
+            verify(confirmacoes === 1 && pedidosCriacao.length === 1, 'criança: criação confirmada e enviada uma vez');
+            const corpo = new URLSearchParams(pedidosCriacao[0].options.body);
+            verify(corpo.get('id') === '21' && corpo.get('csrf_token') === 'csrf-demo-token' && Array.from(corpo.keys()).length === 2, 'criança: POST contém apenas ID do perfil e CSRF');
+            verify(fields.encarregado_id.value === '99' && fields.encarregado_id.options.some(function (opcao) { return opcao.value === '99' && opcao.textContent === 'Amélia Kiala — 900000001'; }), 'criança: encarregado acrescentado como texto e seleccionado');
+            verify(linkEncarregado.hidden && botaoCriarEncarregado.hidden && enviosFormulario === 0, 'criança: aviso fechado sem gravar a criança');
+            verify(toasts.some(function (toast) { return toast.tipo === 'sucesso'; }), 'criança: sucesso apresentado por Alerta.toast');
+        } else {
+            verify(fields.encarregado_id.value === '73', 'criança: encarregado seleccionado por nome exacto');
+        }
     } else {
         verify(fields.parentesco.value === 'Mãe' && fields.telefone.value === '900000001', 'encarregado: parentesco e telefone preenchidos');
         verify(fields.telefone_alt.value === '900000101' && fields.morada.value === 'Rua fictícia, 1', 'encarregado: telefone alternativo e morada preenchidos');
@@ -170,6 +225,9 @@ async function exercise(type) {
         verify(html.includes('aria-autocomplete="list"') && html.includes('role="listbox"'), form.type + ': autocomplete acessível no HTML');
         await exercise(form.type);
     }
+    const criancaHtml = fs.readFileSync(path.join(root, 'public', 'crianca_form.php'), 'utf8');
+    verify(criancaHtml.includes('autopreenchimento-criar-encarregado') && criancaHtml.includes('encarregado.criar_editar'), 'criança: botão condicionado à permissão existente de recepção');
+    await exercise('crianca', true);
     process.stdout.write('Autopreenchimento cliente: ' + assertions + ' verificações, 0 falhas.\n');
 })().catch(function (error) {
     process.stderr.write('ERRO: ' + error.stack + '\n');

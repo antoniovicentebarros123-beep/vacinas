@@ -14,6 +14,7 @@
         const configuracao = campo.closest('[data-autopreenchimento]');
         if (!configuracao) return;
         const api = configuracao.dataset.autopreenchimentoApi;
+        const apiCriarEncarregado = configuracao.dataset.autopreenchimentoCriarApi;
         const tipo = configuracao.dataset.autopreenchimentoTipo;
         const lista = selectorOptional('[role="listbox"]', configuracao);
         const estado = selectorOptional('[aria-live]', configuracao);
@@ -25,7 +26,11 @@
         let indiceAtivo = -1;
         let erroContinuo = false;
         let aPreencher = false;
+        let perfilCriancaSelecionado = null;
+        let aCriarEncarregado = false;
         const form = campo.form;
+        const linkEncarregadoEmFalta = document.getElementById('autopreenchimento-encarregado-em-falta');
+        const botaoCriarEncarregado = document.getElementById('autopreenchimento-criar-encarregado');
 
         function fechar() {
             lista.replaceChildren();
@@ -119,6 +124,7 @@
             try {
                 definir('nome', perfil.nome);
                 if (tipo === 'crianca') {
+                    perfilCriancaSelecionado = perfil;
                     definir('data_nascimento', perfil.data_nascimento);
                     definir('sexo', perfil.sexo);
                     const select = document.getElementById('encarregado_id');
@@ -136,17 +142,18 @@
                     }
                     if (select && !encontrado) select.value = '';
                     if (!encontrado && perfil.encarregado_nome) {
-                        const link = document.getElementById('autopreenchimento-encarregado-em-falta');
-                        if (link) {
-                            link.textContent = 'Registar primeiro o encarregado «' + perfil.encarregado_nome + '».';
-                            link.hidden = false;
+                        if (linkEncarregadoEmFalta) {
+                            linkEncarregadoEmFalta.textContent = 'Registar primeiro o encarregado «' + perfil.encarregado_nome + '».';
+                            linkEncarregadoEmFalta.hidden = Boolean(apiCriarEncarregado && botaoCriarEncarregado);
                         }
+                        if (botaoCriarEncarregado) botaoCriarEncarregado.hidden = !apiCriarEncarregado;
                         if (window.Alerta && typeof window.Alerta.toast === 'function') {
                             window.Alerta.toast('aviso', 'Encarregado «' + perfil.encarregado_nome + '» ainda não existe: registe-o primeiro.').catch(function () {});
                         }
                     } else {
-                        const link = document.getElementById('autopreenchimento-encarregado-em-falta');
-                        if (link) link.hidden = true;
+                        if (linkEncarregadoEmFalta) linkEncarregadoEmFalta.hidden = true;
+                        if (botaoCriarEncarregado) botaoCriarEncarregado.hidden = true;
+                        perfilCriancaSelecionado = null;
                     }
                     if (select) select.dispatchEvent(new Event('change', { bubbles: true }));
                 } else {
@@ -172,6 +179,90 @@
                 }
             } finally {
                 aPreencher = false;
+            }
+        }
+
+        async function criarEncarregadoDemo() {
+            if (!apiCriarEncarregado || !botaoCriarEncarregado || !perfilCriancaSelecionado || aCriarEncarregado) return;
+            aCriarEncarregado = true;
+            botaoCriarEncarregado.disabled = true;
+            try {
+                if (!window.Alerta || typeof window.Alerta.confirmar !== 'function') {
+                    throw new Error('Não foi possível apresentar a confirmação.');
+                }
+                const confirmar = await window.Alerta.confirmar({
+                    titulo: 'Criar encarregado',
+                    texto: 'Criar o encarregado fictício «' + perfilCriancaSelecionado.encarregado_nome + '» para poder guardar a criança?',
+                    textoConfirmar: 'Criar este encarregado'
+                });
+                if (!confirmar) return;
+
+                const csrf = form && form.elements ? form.elements.namedItem('csrf_token') : null;
+                if (!csrf || typeof csrf.value !== 'string' || csrf.value === '') {
+                    throw new Error('Não foi possível validar o pedido. Actualize a página e tente novamente.');
+                }
+
+                const resposta = await fetch(apiCriarEncarregado, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+                    },
+                    body: new URLSearchParams({
+                        id: String(perfilCriancaSelecionado.id),
+                        csrf_token: csrf.value
+                    })
+                });
+                let corpo = null;
+                try {
+                    corpo = await resposta.json();
+                } catch (erro) {
+                    corpo = null;
+                }
+                if (!resposta.ok || !corpo || corpo.ok !== true || !corpo.encarregado) {
+                    throw new Error(corpo && typeof corpo.erro === 'string'
+                        ? corpo.erro
+                        : (resposta.status === 401
+                            ? 'A sessão expirou. Inicie sessão novamente.'
+                            : (resposta.status === 403
+                                ? 'Não tem permissão para criar este encarregado.'
+                                : 'Não foi possível criar o encarregado de demonstração.')));
+                }
+                const encarregado = corpo.encarregado;
+                const select = document.getElementById('encarregado_id');
+                if (!select || encarregado.id == null) throw new Error('A resposta do servidor não identifica o encarregado.');
+                let opcao = Array.from(select.options).find(function (item) {
+                    return String(item.value) === String(encarregado.id);
+                });
+                if (!opcao) {
+                    opcao = document.createElement('option');
+                    opcao.value = String(encarregado.id);
+                    opcao.textContent = String(encarregado.nome || '') + ' — ' + String(encarregado.telefone || '');
+                    select.appendChild(opcao);
+                }
+                select.value = String(encarregado.id);
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                if (linkEncarregadoEmFalta) linkEncarregadoEmFalta.hidden = true;
+                botaoCriarEncarregado.hidden = true;
+                estado.textContent = 'Encarregado seleccionado. Reveja os campos antes de guardar.';
+                erroContinuo = false;
+                if (window.Alerta && typeof window.Alerta.toast === 'function') {
+                    window.Alerta.toast(
+                        'sucesso',
+                        corpo.encarregado.existente
+                            ? 'O encarregado já existia e foi seleccionado.'
+                            : 'Encarregado criado e seleccionado. Reveja os dados e guarde a criança.'
+                    ).catch(function () {});
+                }
+            } catch (erro) {
+                toast('erro', erro instanceof TypeError
+                    ? 'Falha de rede ao criar o encarregado. Tente novamente.'
+                    : (erro.message || 'Não foi possível criar o encarregado de demonstração.'));
+            } finally {
+                aCriarEncarregado = false;
+                botaoCriarEncarregado.disabled = false;
             }
         }
 
@@ -217,6 +308,11 @@
         campo.addEventListener('input', function () {
             if (aPreencher) return;
             erroContinuo = false;
+            if (tipo === 'crianca') {
+                perfilCriancaSelecionado = null;
+                if (linkEncarregadoEmFalta) linkEncarregadoEmFalta.hidden = true;
+                if (botaoCriarEncarregado) botaoCriarEncarregado.hidden = true;
+            }
             if (controlador) controlador.abort();
             if (temporizador) window.clearTimeout(temporizador);
             const termo = campo.value.trim();
@@ -247,6 +343,11 @@
                 if (!configuracao.contains(document.activeElement)) fechar();
             }, 120);
         });
+        if (tipo === 'crianca' && apiCriarEncarregado && botaoCriarEncarregado) {
+            botaoCriarEncarregado.addEventListener('click', function () {
+                return criarEncarregadoDemo();
+            });
+        }
     }
 
     document.addEventListener('DOMContentLoaded', function () {
