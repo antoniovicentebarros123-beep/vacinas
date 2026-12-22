@@ -156,6 +156,7 @@ function criarAmbiente(formulario, ficheiro) {
     }
     const alvo = elementos.get(dados.pesquisaAlvo);
     const requestsTimer = [];
+    const listenersJanela = {};
     const document = {
         addEventListener: function (tipo, callback) { listenersDocumento[tipo] = callback; },
         querySelectorAll: function (seletor) {
@@ -170,6 +171,7 @@ function criarAmbiente(formulario, ficheiro) {
     };
     const janela = {
         location: { href: 'http://localhost/' + ficheiro.replace(/^public\//, '') },
+        addEventListener: function (tipo, callback) { listenersJanela[tipo] = callback; },
         history: { replaceState: function () {} },
         setTimeout: function (callback) {
             requestsTimer.push({ callback: callback, cancelado: false });

@@ -6,7 +6,30 @@
 require __DIR__ . '/inicio.php';
 
 if (sessao_ativa_e_valida() && can(perfil_atual(), 'funcionario.listar')) {
-    redirecionar_gestao(!empty($_SESSION['deve_mudar_password']) ? 'alterar_password.php' : 'funcionarios.php');
+    if (!empty($_SESSION['deve_mudar_password'])) {
+        redirecionar_gestao('alterar_password.php');
+    }
+    $retornoActual = normalizar_retorno_login($_GET['retorno'] ?? null);
+    if ($retornoActual !== null && retorno_login_autorizado($retornoActual, perfil_atual(), true)) {
+        header('Location: ' . $retornoActual);
+        exit;
+    }
+    redirecionar_gestao('funcionarios.php');
+}
+
+$retornoRecebido = $_GET['retorno'] ?? $_POST['retorno'] ?? null;
+function redirecionar_login_gestao($retorno, $tipo, $texto) {
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        session_name('VACINAS_GESTAO');
+        iniciar_sessao_segura();
+    }
+    mensagem_flash($tipo, $texto);
+    $destino = url_gestao() . 'index.php';
+    if (is_string($retorno) && $retorno !== '') {
+        $destino .= '?retorno=' . rawurlencode($retorno);
+    }
+    header('Location: ' . $destino);
+    exit;
 }
 
 $erro = (string) ($_SESSION['gestao_erro'] ?? '');
@@ -22,18 +45,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $utilizador = $_POST['utilizador'] ?? '';
     $password = $_POST['password'] ?? '';
     if (!is_string($utilizador) || !is_string($password)) {
-        redirecionar_gestao('index.php', 'erro', 'Utilizador ou palavra-passe incorretos.');
+        redirecionar_login_gestao($retornoRecebido, 'erro', 'Utilizador ou palavra-passe incorretos.');
     }
     $utilizador = trim($utilizador);
     if (verificar_tentativas_login($utilizador)) {
-        redirecionar_gestao('index.php', 'erro', 'Conta temporariamente bloqueada. Tente novamente mais tarde.');
+        redirecionar_login_gestao($retornoRecebido, 'erro', 'Conta temporariamente bloqueada. Tente novamente mais tarde.');
     }
     $resultado = login($utilizador, $password);
     if (!$resultado['sucesso']) {
         $mensagem = !empty($resultado['bloqueado'])
             ? 'Conta temporariamente bloqueada. Tente novamente mais tarde.'
             : 'Utilizador ou palavra-passe incorretos.';
-        redirecionar_gestao('index.php', 'erro', $mensagem);
+        redirecionar_login_gestao($retornoRecebido, 'erro', $mensagem);
     }
     $pdo = conexao_app();
     $stmt = $pdo->prepare('SELECT perfil FROM utilizadores WHERE id = ? LIMIT 1');
@@ -41,14 +64,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $conta = $stmt->fetch();
     if (!$conta || $conta['perfil'] !== 'administrador') {
         logout();
-        redirecionar_gestao('index.php', 'erro', 'Esta área é exclusiva a administradores.');
+        redirecionar_login_gestao($retornoRecebido, 'erro', 'Esta área é exclusiva a administradores.');
     }
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-    redirecionar_gestao(!empty($resultado['deve_mudar_password']) ? 'alterar_password.php' : 'funcionarios.php');
+    if (!empty($resultado['deve_mudar_password'])) {
+        redirecionar_gestao('alterar_password.php');
+    }
+    $destino = normalizar_retorno_login($retornoRecebido);
+    if ($destino !== null && retorno_login_autorizado($destino, 'administrador', true)) {
+        header('Location: ' . $destino);
+        exit;
+    }
+    redirecionar_gestao('funcionarios.php');
 }
 
 $baseCabecalho = url_publica();
 $tituloDocumento = 'Gestão de funcionários — Vacinação infantil';
+$login_action = url_gestao() . 'index.php';
+if (is_string($retornoRecebido) && $retornoRecebido !== '') {
+    $login_action .= '?retorno=' . rawurlencode($retornoRecebido);
+}
 require __DIR__ . '/../../app/views/partials/head.php';
 ?>
 <main class="login" id="conteudo">
@@ -59,7 +94,7 @@ require __DIR__ . '/../../app/views/partials/head.php';
             <p class="login-nome">Funcionários do posto</p>
             <p class="login-nome"><?php echo e(nome_posto()); ?></p>
             <p class="login-nome">Entre com uma conta de administrador.</p>
-            <form class="login-form" method="post" action="<?php echo e(url_gestao() . 'index.php'); ?>">
+            <form class="login-form" method="post" action="<?php echo e($login_action); ?>">
                 <?php echo csrf_field(); ?>
                 <div class="campo">
                     <label for="utilizador" class="so-leitor">Utilizador</label>

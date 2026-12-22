@@ -101,12 +101,147 @@ function can($perfil, $permissao) {
         && in_array((string) $perfil, $matriz[$permissao], true);
 }
 
+function normalizar_retorno_login($retorno) {
+    if (!is_string($retorno) || $retorno === '' || trim($retorno) !== $retorno
+        || preg_match('/[\x00-\x20\x7f]/', $retorno)
+        || strpos($retorno, '\\') !== false
+        || preg_match('/^[a-z][a-z0-9+.-]*:/i', $retorno)
+        || strpos($retorno, '//') === 0) {
+        return null;
+    }
+
+    $partes = parse_url($retorno);
+    if ($partes === false || isset($partes['scheme']) || isset($partes['host'])
+        || isset($partes['user']) || isset($partes['pass']) || isset($partes['port'])) {
+        return null;
+    }
+    $caminho = (string) ($partes['path'] ?? '');
+    if ($caminho === '') return null;
+    $caminhoDescodificado = rawurldecode($caminho);
+    if (strpos($caminhoDescodificado, '\\') !== false
+        || preg_match('/[\x00-\x20\x7f]/', $caminhoDescodificado)
+        || strpos($caminhoDescodificado, '//') === 0) {
+        return null;
+    }
+    foreach (explode('/', $caminhoDescodificado) as $segmento) {
+        if ($segmento === '.' || $segmento === '..') return null;
+    }
+
+    if ($caminho[0] === '/') {
+        $destino = $caminho;
+    } else {
+        $basePublica = (string) parse_url(url_publica(), PHP_URL_PATH);
+        $basePublica = rtrim($basePublica, '/') . '/';
+        if (strpos($caminhoDescodificado, 'public/') === 0) {
+            $baseProjecto = preg_replace('#/public/$#', '/', $basePublica);
+            $base = $baseProjecto !== null ? $baseProjecto : $basePublica;
+        } else {
+            $base = $basePublica;
+        }
+        $destino = $base . $caminho;
+    }
+
+    if (array_key_exists('query', $partes)) $destino .= '?' . $partes['query'];
+    if (array_key_exists('fragment', $partes)) $destino .= '#' . $partes['fragment'];
+    return $destino;
+}
+
+function retorno_login_autorizado($retorno, $perfil, $areaGestao = false) {
+    $retorno = normalizar_retorno_login($retorno);
+    if ($retorno === null) return false;
+    $partes = parse_url($retorno);
+    $caminho = (string) ($partes['path'] ?? '');
+    $basePublica = rtrim((string) parse_url(url_publica(), PHP_URL_PATH), '/') . '/';
+    if (strpos($caminho, $basePublica) !== 0) return false;
+
+    $pagina = substr($caminho, strlen($basePublica));
+    $parametros = [];
+    if (isset($partes['query'])) parse_str($partes['query'], $parametros);
+
+    if ($areaGestao) {
+        $permissoesGestao = [
+            'gestao/index.php' => 'funcionario.listar',
+            'gestao/funcionarios.php' => 'funcionario.listar',
+            'gestao/funcionario_form.php' => 'funcionario.listar',
+            'gestao/autopreenchimento.php' => 'autopreenchimento.gerir',
+            'gestao/alterar_password.php' => 'funcionario.listar',
+        ];
+        $permissao = $permissoesGestao[$pagina] ?? null;
+        return $permissao !== null && can($perfil, $permissao);
+    }
+
+    $permissoes = [
+        'painel.php' => 'painel.ver',
+        'login.php' => 'painel.ver',
+        'alterar_password.php' => 'painel.ver',
+        'criancas.php' => 'crianca.listar',
+        'crianca_detalhe.php' => 'crianca.ver',
+        'encarregados.php' => 'encarregado.listar',
+        'encarregado_form.php' => 'encarregado.criar_editar',
+        'atendimento.php' => 'atendimento.listar',
+        'atendimento_detalhe.php' => 'atendimento.listar',
+        'atendimento_form.php' => 'atendimento.criar',
+        'atendimento_estado.php' => 'atendimento.transicao',
+        'vacinacao.php' => 'vacinacao.listar',
+        'vacinacao_form.php' => 'vacinacao.registar',
+        'vacinacao_registar.php' => 'vacinacao.registar',
+        'vacinacao_externa_form.php' => 'vacinacao.externa',
+        'vacinacao_anular.php' => 'vacinacao.anular',
+        'fila.php' => 'fila.api',
+        'disponibilidade.php' => 'disponibilidade.ver',
+        'faltosos.php' => 'faltoso.listar',
+        'faltoso_detalhe.php' => 'faltoso.ver',
+        'faltoso_contacto.php' => 'faltoso.contacto_registar',
+        'faltoso_contacto_eliminar.php' => 'faltoso.contacto_eliminar',
+        'stock.php' => 'stock.listar',
+        'stock_lote_detalhe.php' => 'stock.ver_lote',
+        'stock_lote_form.php' => 'stock.criar_editar_lote',
+        'stock_movimento.php' => 'stock.movimento',
+        'stock_movimento_form.php' => 'stock.movimento',
+        'relatorio_geral.php' => 'relatorio.gerar',
+        'relatorio_geral.csv.php' => 'relatorio.exportar_csv.geral',
+        'cartao_vacinas.php' => 'cartao.segunda_via',
+    ];
+    if ($pagina === 'crianca_form.php') {
+        $permissoes[$pagina] = !empty($parametros['id']) ? 'crianca.editar' : 'crianca.criar';
+    } elseif ($pagina === 'relatorios.php') {
+        $permissoes[$pagina] = [
+            'sem_vacina' => 'relatorio.sem_vacina',
+            'vacinacoes' => 'relatorio.vacinacoes',
+            'stock' => 'relatorio.stock',
+            'faltosos' => 'relatorio.faltosos',
+            'auditoria' => 'relatorio.auditoria',
+        ][$parametros['tipo'] ?? 'sem_vacina'] ?? null;
+    } elseif ($pagina === 'relatorios.csv.php') {
+        $permissoes[$pagina] = [
+            'sem_vacina' => 'relatorio.sem_vacina',
+            'vacinacoes' => 'relatorio.vacinacoes',
+            'stock' => 'relatorio.stock',
+            'faltosos' => 'relatorio.faltosos',
+            'auditoria' => 'relatorio.auditoria',
+        ][$parametros['tipo'] ?? ''] ?? null;
+    }
+
+    $permissao = $permissoes[$pagina] ?? null;
+    if ($pagina === 'cartao_vacinas.php' && ($parametros['acao'] ?? '') === 'imprimir') {
+        return can($perfil, 'cartao.segunda_via') && can($perfil, 'cartao.imprimir');
+    }
+    return $permissao !== null && can($perfil, $permissao);
+}
+
 function pedido_ajax() {
     $aceite = strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? ''));
     return strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest'
         || strpos($aceite, 'application/json') !== false
         || strpos((string) ($_SERVER['REQUEST_URI'] ?? ''), '/api/') !== false
         || basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'fila.php';
+}
+
+function pedido_ajax_explicito() {
+    $aceite = strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? ''));
+    return strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest'
+        || strpos($aceite, 'application/json') !== false
+        || strpos((string) ($_SERVER['REQUEST_URI'] ?? ''), '/api/') !== false;
 }
 
 function negar_sem_permissao($permissao) {
@@ -152,6 +287,16 @@ function negar_sem_permissao($permissao) {
 
 function exigirPermissao($permissao) {
     if (!sessao_ativa_e_valida()) {
+        if (pedido_ajax_explicito()) {
+            http_response_code(401);
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store, private');
+            echo json_encode([
+                'ok' => false,
+                'erro' => 'A sessão expirou. Inicie sessão novamente.',
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            exit;
+        }
         header('Location: ' . url_publica() . 'login.php');
         exit;
     }

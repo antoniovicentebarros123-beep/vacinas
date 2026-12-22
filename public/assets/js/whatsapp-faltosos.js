@@ -1,7 +1,16 @@
 (function () {
     'use strict';
 
+    const controladores = new Set();
+    let sessaoInterrompida = false;
+
+    window.addEventListener('sessao:expirada', function () {
+        sessaoInterrompida = true;
+        controladores.forEach(function (controlador) { controlador.abort(); });
+    });
+
     function notificarErro(formulario, mensagem) {
+        if (sessaoInterrompida) return;
         if (formulario.dataset.erroNotificado === '1') return;
         formulario.dataset.erroNotificado = '1';
         window.Alerta.toast('erro', mensagem).catch(function () {});
@@ -11,6 +20,7 @@
         const formulario = evento.target.closest('.whatsapp-preparar-form');
         if (!formulario) return;
         evento.preventDefault();
+        if (sessaoInterrompida) return;
         if (formulario.dataset.pedidoPendente === '1') return;
 
         const janela = window.open('about:blank', '_blank');
@@ -22,6 +32,8 @@
         formulario.dataset.pedidoPendente = '1';
         const botao = formulario.querySelector('button[type="submit"]');
         botao.disabled = true;
+        const controlador = new AbortController();
+        controladores.add(controlador);
 
         fetch(formulario.action, {
             method: 'POST',
@@ -30,8 +42,17 @@
             headers: {
                 'Accept': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest'
-            }
+            },
+            signal: controlador.signal
         }).then(function (resposta) {
+            if (resposta.status === 401) {
+                if (window.Alerta && typeof window.Alerta.sessaoExpirada === 'function') {
+                    window.Alerta.sessaoExpirada();
+                }
+                const erroSessao = new Error('A sessão expirou.');
+                erroSessao.status = 401;
+                throw erroSessao;
+            }
             return resposta.json().then(function (dados) {
                 if (!resposta.ok || !dados.ok) {
                     throw new Error(dados.erro || 'Não foi possível preparar a mensagem.');
@@ -50,11 +71,13 @@
             });
         }).catch(function (erro) {
             janela.close();
+            if (sessaoInterrompida || (erro && erro.status === 401)) return;
             notificarErro(
                 formulario,
                 erro && erro.message ? erro.message : 'Não foi possível registar o contacto ou preparar o WhatsApp.'
             );
         }).finally(function () {
+            controladores.delete(controlador);
             formulario.dataset.pedidoPendente = '0';
             botao.disabled = false;
         });

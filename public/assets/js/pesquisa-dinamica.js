@@ -120,6 +120,19 @@
         let temporizador = null;
         let pedidoAtual = 0;
         let erroContinuo = false;
+        let sessaoInterrompida = false;
+
+        function interromperPorSessao() {
+            sessaoInterrompida = true;
+            pedidoAtual++;
+            if (temporizador) {
+                window.clearTimeout(temporizador);
+                temporizador = null;
+            }
+            if (controlador) controlador.abort();
+        }
+
+        window.addEventListener('sessao:expirada', interromperPorSessao);
 
         function indicar(texto) {
             if (estado) estado.textContent = texto;
@@ -154,6 +167,7 @@
         }
 
         async function pesquisar(termo) {
+            if (sessaoInterrompida) return;
             if (controlador) controlador.abort();
             controlador = new AbortController();
             const idPedido = ++pedidoAtual;
@@ -180,15 +194,19 @@
                     headers: { Accept: 'text/html, application/json' },
                     signal: controlador.signal
                 });
+                if (resposta.status === 401) {
+                    if (window.Alerta && typeof window.Alerta.sessaoExpirada === 'function') {
+                        window.Alerta.sessaoExpirada();
+                    }
+                    return;
+                }
                 if (!resposta.ok) {
                     const corpo = await resposta.json().catch(function () { return null; });
                     const mensagem = corpo && typeof corpo.erro === 'string'
                         ? corpo.erro
-                        : (resposta.status === 401
-                            ? 'A sessão expirou. Inicie sessão novamente.'
-                            : (resposta.status === 403
-                                ? 'Não tem permissão para pesquisar estes registos.'
-                                : 'Não foi possível concluir a pesquisa.'));
+                        : (resposta.status === 403
+                            ? 'Não tem permissão para pesquisar estes registos.'
+                            : 'Não foi possível concluir a pesquisa.');
                     throw new Error(mensagem);
                 }
 
@@ -223,7 +241,7 @@
                 indicar(mostrados === 0 ? 'Sem resultados.' : '');
                 erroContinuo = false;
             } catch (erro) {
-                if (erro.name === 'AbortError' || idPedido !== pedidoAtual) return;
+                if (sessaoInterrompida || erro.name === 'AbortError' || idPedido !== pedidoAtual) return;
                 const mensagem = erro instanceof TypeError
                     ? 'Falha de rede ao pesquisar. Tente novamente.'
                     : (erro.message || 'Não foi possível concluir a pesquisa.');
@@ -232,6 +250,7 @@
         }
 
         function processarTermo(usarDebounce) {
+            if (sessaoInterrompida) return false;
             const termo = campo ? campo.value.trim() : '';
             if (controlador) controlador.abort();
             pedidoAtual++;

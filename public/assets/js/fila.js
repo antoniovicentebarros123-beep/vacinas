@@ -6,6 +6,20 @@ document.addEventListener('DOMContentLoaded', function () {
     const baseDetalhe = contentor.dataset.detalhe;
     let idsConhecidos = null;
     let falhaContinua = false;
+    let sessaoInterrompida = false;
+    let controlador = null;
+    let temporizador = null;
+
+    function interromperPorSessao() {
+        sessaoInterrompida = true;
+        if (temporizador !== null) {
+            window.clearInterval(temporizador);
+            temporizador = null;
+        }
+        if (controlador) controlador.abort();
+    }
+
+    window.addEventListener('sessao:expirada', interromperPorSessao);
 
     function elemento(tag, texto, classe) {
         const no = document.createElement(tag);
@@ -46,18 +60,28 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     async function atualizar() {
+        if (sessaoInterrompida || controlador) return;
+        const pedido = new AbortController();
+        controlador = pedido;
         let mensagemErro = 'Não foi possível atualizar a fila. Nova tentativa dentro de 12 segundos.';
         try {
             const resposta = await fetch(url, {
                 credentials: 'same-origin',
                 cache: 'no-store',
-                headers: { 'Accept': 'application/json' }
+                headers: { 'Accept': 'application/json' },
+                signal: pedido.signal
             });
+            if (resposta.status === 401) {
+                if (window.Alerta && typeof window.Alerta.sessaoExpirada === 'function') {
+                    window.Alerta.sessaoExpirada();
+                }
+                return;
+            }
             if (!resposta.ok) {
                 const corpo = await resposta.json().catch(function () { return null; });
                 if (corpo && typeof corpo.erro === 'string') {
                     mensagemErro = corpo.erro;
-                } else if (resposta.status === 401 || resposta.status === 403 || resposta.status === 419) {
+                } else if (resposta.status === 403 || resposta.status === 419) {
                     mensagemErro = 'A sessão expirou ou não tem permissão para consultar a fila.';
                 }
                 throw new Error(mensagemErro);
@@ -69,6 +93,7 @@ document.addEventListener('DOMContentLoaded', function () {
             desenhar(dados.itens);
             falhaContinua = false;
         } catch (erro) {
+            if (sessaoInterrompida || erro.name === 'AbortError') return;
             if (estado) {
                 estado.textContent = mensagemErro;
                 estado.setAttribute('role', 'status');
@@ -79,9 +104,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (estado) estado.textContent = 'Não foi possível apresentar a mensagem de erro.';
                 });
             }
+        } finally {
+            if (controlador === pedido) controlador = null;
         }
     }
 
     atualizar();
-    window.setInterval(atualizar, 12000);
+    temporizador = window.setInterval(atualizar, 12000);
 });

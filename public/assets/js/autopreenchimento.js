@@ -28,9 +28,24 @@
         let aPreencher = false;
         let perfilCriancaSelecionado = null;
         let aCriarEncarregado = false;
+        let controladorCriarEncarregado = null;
+        let sessaoInterrompida = false;
         const form = campo.form;
         const linkEncarregadoEmFalta = document.getElementById('autopreenchimento-encarregado-em-falta');
         const botaoCriarEncarregado = document.getElementById('autopreenchimento-criar-encarregado');
+
+        function interromperPorSessao() {
+            sessaoInterrompida = true;
+            if (temporizador) {
+                window.clearTimeout(temporizador);
+                temporizador = null;
+            }
+            if (controlador) controlador.abort();
+            if (controladorCriarEncarregado) controladorCriarEncarregado.abort();
+            fechar();
+        }
+
+        window.addEventListener('sessao:expirada', interromperPorSessao);
 
         function fechar() {
             lista.replaceChildren();
@@ -64,13 +79,19 @@
                 corpo = null;
             }
             if (!resposta.ok) {
+                if (resposta.status === 401) {
+                    if (window.Alerta && typeof window.Alerta.sessaoExpirada === 'function') {
+                        window.Alerta.sessaoExpirada();
+                    }
+                    const erroSessao = new Error('A sessão expirou.');
+                    erroSessao.status = 401;
+                    throw erroSessao;
+                }
                 const mensagem = corpo && typeof corpo.erro === 'string'
                     ? corpo.erro
                     : (resposta.status === 403
                         ? 'Não tem permissão para usar o preenchimento de demonstração.'
-                        : (resposta.status === 401
-                            ? 'A sessão expirou. Inicie sessão novamente.'
-                            : 'Não foi possível consultar os perfis de demonstração.'));
+                        : 'Não foi possível consultar os perfis de demonstração.');
                 throw new Error(mensagem);
             }
             if (!corpo || corpo.ok !== true) throw new Error('A resposta do catálogo de demonstração é inválida.');
@@ -89,6 +110,7 @@
         }
 
         function preencher(id) {
+            if (sessaoInterrompida) return;
             if (controlador) controlador.abort();
             const pedido = new AbortController();
             controlador = pedido;
@@ -103,7 +125,7 @@
                 estado.textContent = 'Perfil de demonstração seleccionado. Reveja os campos antes de guardar.';
                 erroContinuo = false;
             }).catch(function (erro) {
-                if (erro.name === 'AbortError') return;
+                if (sessaoInterrompida || erro.status === 401 || erro.name === 'AbortError') return;
                 toast('erro', erro instanceof TypeError
                     ? 'Falha de rede ao carregar o perfil de demonstração. Tente novamente.'
                     : (erro.message || 'Não foi possível carregar o perfil de demonstração.'));
@@ -183,7 +205,7 @@
         }
 
         async function criarEncarregadoDemo() {
-            if (!apiCriarEncarregado || !botaoCriarEncarregado || !perfilCriancaSelecionado || aCriarEncarregado) return;
+            if (sessaoInterrompida || !apiCriarEncarregado || !botaoCriarEncarregado || !perfilCriancaSelecionado || aCriarEncarregado) return;
             aCriarEncarregado = true;
             botaoCriarEncarregado.disabled = true;
             try {
@@ -195,13 +217,15 @@
                     texto: 'Criar o encarregado fictício «' + perfilCriancaSelecionado.encarregado_nome + '» para poder guardar a criança?',
                     textoConfirmar: 'Criar este encarregado'
                 });
-                if (!confirmar) return;
+                if (!confirmar || sessaoInterrompida) return;
 
                 const csrf = form && form.elements ? form.elements.namedItem('csrf_token') : null;
                 if (!csrf || typeof csrf.value !== 'string' || csrf.value === '') {
                     throw new Error('Não foi possível validar o pedido. Actualize a página e tente novamente.');
                 }
 
+                const pedido = new AbortController();
+                controladorCriarEncarregado = pedido;
                 const resposta = await fetch(apiCriarEncarregado, {
                     method: 'POST',
                     credentials: 'same-origin',
@@ -213,8 +237,15 @@
                     body: new URLSearchParams({
                         id: String(perfilCriancaSelecionado.id),
                         csrf_token: csrf.value
-                    })
+                    }),
+                    signal: pedido.signal
                 });
+                if (resposta.status === 401) {
+                    if (window.Alerta && typeof window.Alerta.sessaoExpirada === 'function') {
+                        window.Alerta.sessaoExpirada();
+                    }
+                    return;
+                }
                 let corpo = null;
                 try {
                     corpo = await resposta.json();
@@ -257,16 +288,19 @@
                     ).catch(function () {});
                 }
             } catch (erro) {
+                if (sessaoInterrompida || erro.status === 401 || erro.name === 'AbortError') return;
                 toast('erro', erro instanceof TypeError
                     ? 'Falha de rede ao criar o encarregado. Tente novamente.'
                     : (erro.message || 'Não foi possível criar o encarregado de demonstração.'));
             } finally {
+                controladorCriarEncarregado = null;
                 aCriarEncarregado = false;
                 botaoCriarEncarregado.disabled = false;
             }
         }
 
         async function pesquisar(termo) {
+            if (sessaoInterrompida) return;
             if (controlador) controlador.abort();
             const pedido = new AbortController();
             controlador = pedido;
@@ -297,7 +331,7 @@
                     : 'Não foram encontrados perfis de demonstração.';
                 erroContinuo = false;
             } catch (erro) {
-                if (erro.name === 'AbortError' || controlador !== pedido) return;
+                if (sessaoInterrompida || erro.status === 401 || erro.name === 'AbortError' || controlador !== pedido) return;
                 fechar();
                 toast('erro', erro instanceof TypeError
                     ? 'Falha de rede ao pesquisar perfis de demonstração. Tente novamente.'
@@ -306,7 +340,7 @@
         }
 
         campo.addEventListener('input', function () {
-            if (aPreencher) return;
+            if (aPreencher || sessaoInterrompida) return;
             erroContinuo = false;
             if (tipo === 'crianca') {
                 perfilCriancaSelecionado = null;

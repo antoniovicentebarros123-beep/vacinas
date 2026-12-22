@@ -121,6 +121,7 @@ async function exercise(type, semEncarregado = false) {
     }
     const window = {
         location: { href: 'http://localhost/form.php' },
+        addEventListener: function () {},
         setTimeout: function (callback, delay) {
             timers.push({ callback: callback, delay: delay });
             return timers.length;

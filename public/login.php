@@ -4,16 +4,29 @@
  */
 
 // Iniciar sessão ANTES de qualquer coisa
-require __DIR__ . '/../app/core/helpers.php';
+require __DIR__ . '/../app/core/modulos.php';
 ini_set('display_errors', config('display_errors', config('debug', false)) ? '1' : '0');
 iniciar_sessao_segura();
+
+$parametroRetorno = array_key_exists('retorno', $_GET) || array_key_exists('retorno', $_POST)
+    ? 'retorno'
+    : 'redirect';
+$retornoRecebido = $_GET['retorno']
+    ?? $_POST['retorno']
+    ?? $_GET['redirect']
+    ?? $_POST['redirect']
+    ?? null;
+$urlLogin = url_base() . 'login.php';
+if (is_string($retornoRecebido) && $retornoRecebido !== '') {
+    $urlLogin .= '?' . rawurlencode($parametroRetorno) . '=' . rawurlencode($retornoRecebido);
+}
 
 // Processar formulário de login
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Validar token CSRF
     if (!isset($_POST['csrf_token']) || !validate_csrf($_POST['csrf_token'])) {
         $_SESSION['login_error'] = 'Sessão inválida. Tente novamente.';
-        header('Location: ' . url_base() . 'login.php');
+        header('Location: ' . $urlLogin);
         exit;
     }
 
@@ -22,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!is_string($utilizador) || !is_string($password)) {
         $_SESSION['login_error'] = 'Utilizador ou palavra-passe incorretos.';
-        header('Location: ' . url_base() . 'login.php');
+        header('Location: ' . $urlLogin);
         exit;
     }
 
@@ -31,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Verificar tentativas falhas antes do login
     if (verificar_tentativas_login($utilizador)) {
         $_SESSION['login_error'] = 'Conta temporariamente bloqueada. Tente novamente mais tarde.';
-        header('Location: ' . url_base() . 'login.php');
+        header('Location: ' . $urlLogin);
         exit;
     }
 
@@ -42,24 +55,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $resultado = login($utilizador, $password, $manterSessao);
 
     if ($resultado['sucesso']) {
-        // Redirecionar para painel ou página original
-        $redirect = $_GET['redirect'] ?? url_base() . 'painel.php';
-        $redirect_valido = is_string($redirect)
-            && strpos($redirect, '/') === 0
-            && strpos($redirect, '//') !== 0
-            && stripos($redirect, 'http:') === false
-            && stripos($redirect, 'https:') === false
-            && strpos($redirect, '\\') === false;
-
-        if (!$redirect_valido) {
-            $redirect = url_base() . 'painel.php';
+        $destino = normalizar_retorno_login($retornoRecebido);
+        if ($destino === null || !retorno_login_autorizado($destino, perfil_atual())) {
+            $destino = url_publica() . 'painel.php';
         }
-
-        if (!empty($resultado['deve_mudar_password'])) {
-            $redirect = url_base() . 'alterar_password.php';
-        }
-
-        header('Location: ' . $redirect);
+        if (!empty($resultado['deve_mudar_password'])) $destino = url_publica() . 'alterar_password.php';
+        header('Location: ' . $destino);
         exit;
     } else {
         // Mensagens genéricas de erro
@@ -71,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['login_error'] = 'Utilizador ou palavra-passe incorretos.';
         }
 
-        header('Location: ' . url_base() . 'login.php');
+        header('Location: ' . $urlLogin);
         exit;
     }
 }
@@ -81,8 +82,8 @@ $erro = $_SESSION['login_error'] ?? '';
 unset($_SESSION['login_error']);
 
 $login_action = url_base() . 'login.php';
-if (isset($_GET['redirect']) && is_string($_GET['redirect'])) {
-    $login_action .= '?redirect=' . urlencode($_GET['redirect']);
+if (is_string($retornoRecebido) && $retornoRecebido !== '') {
+    $login_action .= '?' . rawurlencode($parametroRetorno) . '=' . rawurlencode($retornoRecebido);
 }
 ?>
 <?php require __DIR__ . '/../app/views/partials/head.php'; ?>
