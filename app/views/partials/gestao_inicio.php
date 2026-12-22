@@ -26,6 +26,11 @@ require __DIR__ . '/head.php';
                     <?php echo icone('users'); ?>Funcionários
                 </a></li>
                 <?php endif; ?>
+                <?php if (can(perfil_atual(), 'autopreenchimento.gerir')): ?>
+                <li><a href="<?php echo e(url_gestao() . 'autopreenchimento.php'); ?>"<?php echo $menuGestao === 'autopreenchimento.php' ? ' aria-current="page"' : ''; ?>>
+                    <?php echo icone('users'); ?>Catálogo de demonstração
+                </a></li>
+                <?php endif; ?>
             </ul>
         </nav>
     </aside>

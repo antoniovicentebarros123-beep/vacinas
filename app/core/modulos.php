@@ -88,6 +88,8 @@ function matriz_permissoes() {
         'funcionario.desativar' => ['administrador'],
         'funcionario.reativar' => ['administrador'],
         'funcionario.repor_password' => ['administrador'],
+        'autopreenchimento.usar' => ['administrador', 'enfermeiro', 'recepcao'],
+        'autopreenchimento.gerir' => ['administrador'],
     ];
 
     return $matriz;

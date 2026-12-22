@@ -10,6 +10,7 @@ require_once __DIR__ . '/stock.php';
 require_once __DIR__ . '/atendimentos.php';
 require_once __DIR__ . '/vacinacao.php';
 require_once __DIR__ . '/faltosos.php';
+require_once __DIR__ . '/autopreenchimento.php';
 
 function pesquisa_modulos() {
     return [
@@ -63,6 +64,13 @@ function pesquisa_modulos() {
             'renderer' => 'pesquisa_faltoso_linha.php',
             'vazio' => 'Nenhuma criança encontrada para estes filtros.',
             'colspan' => 8,
+            'tipo' => 'tabela',
+        ],
+        'perfis_demo' => [
+            'permissao' => 'autopreenchimento.gerir',
+            'renderer' => 'pesquisa_perfil_demo_linha.php',
+            'vazio' => 'Nenhum perfil de demonstração encontrado.',
+            'colspan' => 7,
             'tipo' => 'tabela',
         ],
     ];
@@ -387,6 +395,19 @@ function pesquisa_resultado_faltosos(PDO $pdo, $termo, array $filtros, $limite) 
     return ['itens' => $resultado['registos'], 'total' => $resultado['total']];
 }
 
+function pesquisa_resultado_perfis_demo(PDO $pdo, $termo, array $filtros, $limite) {
+    $resultado = autopreenchimento_listar(
+        $pdo,
+        $termo,
+        $filtros['tipo'] ?? '',
+        $filtros['origem'] ?? '',
+        $filtros['estado'] ?? 'activos',
+        1,
+        max(20, min(50, (int) $limite))
+    );
+    return ['itens' => $resultado['itens'], 'total' => $resultado['total']];
+}
+
 function pesquisa_resultado_atendimentos_dia(PDO $pdo, $termo, $limite) {
     $parametros = [date('Y-m-d')];
     $condicao = '1 = 1';
@@ -450,6 +471,9 @@ function pesquisa_executar(PDO $pdo, $modulo, $termo, $limite = 50, array $filtr
     if ($modulo === 'faltosos') {
         return pesquisa_resultado_faltosos($pdo, $termo, $filtros, $limite);
     }
+    if ($modulo === 'perfis_demo') {
+        return pesquisa_resultado_perfis_demo($pdo, $termo, $filtros, $limite);
+    }
     throw new InvalidArgumentException('Módulo de pesquisa inválido.');
 }
 
@@ -493,6 +517,8 @@ function pesquisa_renderizar_linhas($modulo, array $itens, $mensagemVazia, array
             $crianca = $item;
         } elseif ($modulo === 'faltosos') {
             $faltoso = $item;
+        } elseif ($modulo === 'perfis_demo') {
+            $perfilDemo = $item;
         } else {
             $funcionario = $item;
         }

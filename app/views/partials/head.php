@@ -44,6 +44,9 @@ header('Content-Security-Policy: default-src \'self\'; script-src \'self\'; styl
     <?php endif; ?>
     <link rel="stylesheet" href="<?php echo e(url_publica() . 'assets/css/modulos.css'); ?>">
     <link rel="stylesheet" href="<?php echo e($baseAssets . 'assets/css/marca.css'); ?>">
+    <?php if (!empty($scriptPagina) && $scriptPagina === 'autopreenchimento.js'): ?>
+    <link rel="stylesheet" href="<?php echo e(url_publica() . 'assets/css/autopreenchimento.css'); ?>">
+    <?php endif; ?>
 </head>
 <body>
     <?php if (is_preview_mode()): ?>

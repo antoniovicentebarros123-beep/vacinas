@@ -1,0 +1,42 @@
+.autopreenchimento-campo {
+    position: relative;
+}
+
+.autopreenchimento-lista {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% - .25rem);
+    right: 0;
+    left: 0;
+    max-height: 16rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: .25rem;
+    list-style: none;
+    background: #fff;
+    border: 1px solid #bfd0d5;
+    border-radius: .5rem;
+    box-shadow: 0 .5rem 1.25rem rgb(20 49 58 / 14%);
+}
+
+.autopreenchimento-lista li {
+    padding: .65rem .75rem;
+    border-radius: .35rem;
+    cursor: pointer;
+}
+
+.autopreenchimento-lista li[aria-selected="true"],
+.autopreenchimento-lista li:hover {
+    background: #e8f3f5;
+}
+
+.selo-demonstracao {
+    display: inline-flex;
+    align-items: center;
+    padding: .2rem .55rem;
+    color: #35556a;
+    background: #edf4f7;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+}

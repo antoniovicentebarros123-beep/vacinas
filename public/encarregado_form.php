@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../app/core/criancas.php';
+require_once __DIR__ . '/../app/core/autopreenchimento.php';
 ini_set('display_errors', config('display_errors', false) ? '1' : '0');
 iniciar_sessao_segura();
 requer_login();
@@ -7,6 +8,8 @@ exigirPermissao('encarregado.criar_editar');
 
 $pdo = conexao_app();
 $id = max(0, (int) ($_GET['id'] ?? $_POST['id'] ?? 0));
+$modoDemonstracao = autopreenchimento_ativo($pdo);
+$autopreenchimentoDisponivel = $id === 0 && $modoDemonstracao && can(perfil_atual(), 'autopreenchimento.usar');
 $encarregado = $id > 0 ? obter_encarregado($pdo, $id) : false;
 if ($id > 0 && !$encarregado) {
     http_response_code(404);
@@ -42,6 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $bairros = listar_bairros($pdo);
 $tituloPagina = $id > 0 ? 'Editar encarregado' : 'Cadastrar encarregado';
 $menuAtual = 'criancas.php';
+$scriptPagina = $autopreenchimentoDisponivel ? 'autopreenchimento.js' : '';
 require __DIR__ . '/../app/views/partials/modulo_inicio.php';
 ?>
 
@@ -49,6 +53,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
     <div>
         <h1><?php echo e($tituloPagina); ?></h1>
         <p>O bairro é opcional. A lista começa vazia e pode ser preenchida pelo campo “Novo bairro”.</p>
+        <?php if ($modoDemonstracao): ?><span class="selo-demonstracao">Modo demonstração</span><?php endif; ?>
     </div>
     <a class="botao botao-secundario" href="<?php echo e(url_publica() . 'encarregados.php'); ?>">Voltar</a>
 </section>
@@ -67,7 +72,15 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
         <div class="grelha-formulario">
             <div class="campo campo-amplo">
                 <label for="nome">Nome completo *</label>
-                <input type="text" id="nome" name="nome" value="<?php echo e($dados['nome']); ?>" maxlength="100" required autofocus>
+                <?php if ($autopreenchimentoDisponivel): ?>
+                <div class="autopreenchimento-campo" data-autopreenchimento data-autopreenchimento-tipo="encarregado" data-autopreenchimento-api="<?php echo e(url_publica() . 'api/autopreenchimento.php'); ?>">
+                <?php endif; ?>
+                <input type="text" id="nome" name="nome" value="<?php echo e($dados['nome']); ?>" maxlength="100" required autofocus<?php if ($autopreenchimentoDisponivel): ?> role="combobox" aria-autocomplete="list" aria-controls="sugestoes-autopreenchimento" aria-expanded="false"<?php endif; ?>>
+                <?php if ($autopreenchimentoDisponivel): ?>
+                    <ul id="sugestoes-autopreenchimento" class="autopreenchimento-lista" role="listbox" aria-label="Perfis fictícios de encarregados" hidden></ul>
+                    <span class="ajuda" aria-live="polite"></span>
+                </div>
+                <?php endif; ?>
             </div>
             <div class="campo">
                 <label for="parentesco">Parentesco *</label>

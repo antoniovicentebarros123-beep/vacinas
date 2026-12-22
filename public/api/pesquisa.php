@@ -28,15 +28,18 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     pesquisa_responder_erro(405, 'Este endpoint aceita apenas pedidos GET.');
 }
 
-if ($modulo === 'utilizadores') {
+if (in_array($modulo, ['utilizadores', 'perfis_demo'], true)) {
     session_name('VACINAS_GESTAO');
 }
 iniciar_sessao_segura();
 if (!sessao_ativa_e_valida()) {
     pesquisa_responder_erro(401, 'A sessão expirou. Inicie sessão novamente.');
 }
+if ($modulo === 'perfis_demo' && !can(perfil_atual(), $modulos[$modulo]['permissao'])) {
+    pesquisa_responder_erro(403, 'Não tem permissão para pesquisar estes registos.');
+}
 
-if ($modulo === 'utilizadores') {
+if (in_array($modulo, ['utilizadores', 'perfis_demo'], true)) {
     try {
         $stmt = conexao_app()->prepare('SELECT perfil, ativo FROM utilizadores WHERE id = ? LIMIT 1');
         $stmt->execute([(int) $_SESSION['utilizador_id']]);
@@ -58,7 +61,7 @@ if (!is_string($termo)) {
     pesquisa_responder_erro(400, 'Indique um termo de pesquisa válido.');
 }
 $termo = trim($termo);
-$termoVazioPermitido = in_array($modulo, ['stock', 'faltosos'], true) && $termo === '';
+$termoVazioPermitido = in_array($modulo, ['stock', 'faltosos', 'perfis_demo'], true) && $termo === '';
 if (!$termoVazioPermitido && !pesquisa_exigir_termo($termo)) {
     pesquisa_responder_erro(400, 'Indique pelo menos dois caracteres ou um número de processo.');
 }
@@ -96,6 +99,19 @@ if ($modulo === 'stock') {
         pesquisa_responder_erro(400, 'O filtro de contactos é inválido.');
     }
     $filtros['nunca_contactado'] = $nuncaContactado === '1';
+} elseif ($modulo === 'perfis_demo') {
+    $permitidos = [
+        'tipo' => ['', 'crianca', 'encarregado'],
+        'origem' => ['', 'seed', 'manual', 'importacao', 'gerado'],
+        'estado' => ['activos', 'eliminados', 'todos'],
+    ];
+    foreach ($permitidos as $campo => $valores) {
+        $valor = $_GET[$campo] ?? ($campo === 'estado' ? 'activos' : '');
+        if (!is_string($valor) || !in_array($valor, $valores, true)) {
+            pesquisa_responder_erro(400, 'Um filtro do catálogo de demonstração é inválido.');
+        }
+        $filtros[$campo] = $valor;
+    }
 } elseif (array_key_exists('vacina_id', $_GET)) {
     pesquisa_responder_erro(400, 'Este módulo não aceita o filtro de vacina.');
 }

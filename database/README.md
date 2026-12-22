@@ -4,11 +4,13 @@
 - `schema.sql` - Esquema completo do banco de dados (16 tabelas + 2 vistas)
 - `seed.sql` - Dados iniciais estáticos com IDs fixos
 - `seeds/` - Pasta para seeds adicionais (não usado neste momento)
+- `migrations/2026_12_22_autopreenchimento_demo.sql` - Catálogo fictício de demonstração e flag desligada por defeito
 
 ## Importação
 1. Criar base de dados vazia no phpMyAdmin com nome `vacinas_db`
 2. Importar `schema.sql` pelo separador "Importar" do phpMyAdmin
 3. Importar `seed.sql` pelo separador "Importar" do phpMyAdmin
+4. Aplicar as migrações em `migrations/` pela ordem do nome do ficheiro. A migração do catálogo é idempotente e não altera as tabelas de registos reais.
 
 ## Tabelas Geridas Manualmente (phpMyAdmin)
 - `configuracoes` - Configurações do sistema

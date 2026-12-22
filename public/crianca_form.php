@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../app/core/criancas.php';
+require_once __DIR__ . '/../app/core/autopreenchimento.php';
 ini_set('display_errors', config('display_errors', false) ? '1' : '0');
 iniciar_sessao_segura();
 requer_login();
@@ -7,6 +8,8 @@ $id = max(0, (int) ($_GET['id'] ?? $_POST['id'] ?? 0));
 exigirPermissao($id > 0 ? 'crianca.editar' : 'crianca.criar');
 
 $pdo = conexao_app();
+$modoDemonstracao = autopreenchimento_ativo($pdo);
+$autopreenchimentoDisponivel = $id === 0 && $modoDemonstracao && can(perfil_atual(), 'autopreenchimento.usar');
 $crianca = $id > 0 ? obter_crianca($pdo, $id) : false;
 if ($id > 0 && !$crianca) {
     http_response_code(404);
@@ -50,6 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $encarregados = listar_encarregados($pdo);
 $tituloPagina = $id > 0 ? 'Editar criança' : 'Cadastrar criança';
 $menuAtual = 'criancas.php';
+$scriptPagina = $autopreenchimentoDisponivel ? 'autopreenchimento.js' : '';
 require __DIR__ . '/../app/views/partials/modulo_inicio.php';
 ?>
 
@@ -57,6 +61,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
     <div>
         <h1><?php echo e($tituloPagina); ?></h1>
         <p>Os campos marcados são obrigatórios. O número de processo é único e gerado pelo sistema.</p>
+        <?php if ($modoDemonstracao): ?><span class="selo-demonstracao">Modo demonstração</span><?php endif; ?>
     </div>
     <a class="botao botao-secundario" href="<?php echo e(url_publica() . 'criancas.php'); ?>">Voltar</a>
 </section>
@@ -97,7 +102,15 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
             </div>
             <div class="campo campo-amplo">
                 <label for="nome">Nome completo *</label>
-                <input type="text" id="nome" name="nome" value="<?php echo e($dados['nome']); ?>" maxlength="100" required autofocus>
+                <?php if ($autopreenchimentoDisponivel): ?>
+                <div class="autopreenchimento-campo" data-autopreenchimento data-autopreenchimento-tipo="crianca" data-autopreenchimento-api="<?php echo e(url_publica() . 'api/autopreenchimento.php'); ?>">
+                <?php endif; ?>
+                <input type="text" id="nome" name="nome" value="<?php echo e($dados['nome']); ?>" maxlength="100" required autofocus<?php if ($autopreenchimentoDisponivel): ?> role="combobox" aria-autocomplete="list" aria-controls="sugestoes-autopreenchimento" aria-expanded="false"<?php endif; ?>>
+                <?php if ($autopreenchimentoDisponivel): ?>
+                    <ul id="sugestoes-autopreenchimento" class="autopreenchimento-lista" role="listbox" aria-label="Perfis fictícios de crianças" hidden></ul>
+                    <span class="ajuda" aria-live="polite"></span>
+                </div>
+                <?php endif; ?>
             </div>
             <div class="campo">
                 <label for="data_nascimento">Data de nascimento *</label>
@@ -126,6 +139,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
                     <?php endforeach; ?>
                 </select>
                 <span class="ajuda"><a href="<?php echo e(url_publica() . 'encarregado_form.php'); ?>">Cadastrar um novo encarregado</a></span>
+                <a id="autopreenchimento-encarregado-em-falta" class="ajuda" href="<?php echo e(url_publica() . 'encarregado_form.php'); ?>" hidden></a>
             </div>
             <div class="campo campo-amplo">
                 <label for="observacoes">Observações gerais</label>
