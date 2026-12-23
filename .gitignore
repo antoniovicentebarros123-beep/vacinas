@@ -10,3 +10,4 @@ database/backup_antes_fase2.sql
 .dev.vars
 node_modules/
 vendor/
+__pycache__/
