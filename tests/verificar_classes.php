@@ -6,10 +6,12 @@
 
 $raiz = dirname(__DIR__);
 $falhas = 0;
+$total = 0;
 
 function verificar($condicao, $mensagem) {
-    global $falhas;
+    global $falhas, $total;
 
+    $total++;
     echo ($condicao ? 'OK' : 'FALHOU') . ' - ' . $mensagem . PHP_EOL;
     if (!$condicao) {
         $falhas++;
@@ -221,5 +223,7 @@ foreach ($cssCarregados as $css => $conteudo) {
     }
 }
 
-echo PHP_EOL . ($falhas === 0 ? 'Verificação concluída sem falhas.' : 'Verificação concluída com ' . $falhas . ' falha(s).') . PHP_EOL;
+echo PHP_EOL . ($falhas === 0
+    ? "Verificação concluída: {$total} verificações, 0 falhas."
+    : "Verificação concluída: {$total} verificações, {$falhas} falha(s).") . PHP_EOL;
 exit($falhas === 0 ? 0 : 1);
