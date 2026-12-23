@@ -28,7 +28,7 @@ $contactos = [];
 
 try {
     foreach (['administrador', 'enfermeiro', 'recepcao', 'responsavel_stock'] as $perfil) {
-        $utilizador = 'demo.faltosos.' . $tag . '.' . $perfil;
+        $utilizador = 'teste.auto.faltosos.' . $tag . '.' . $perfil;
         $password = bin2hex(random_bytes(16));
         $utilizadores[$perfil] = [
             'id' => criar_utilizador_teste($pdo, $utilizador, $perfil, $password),

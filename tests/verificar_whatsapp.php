@@ -105,7 +105,7 @@ try {
     );
 
     foreach (['administrador', 'enfermeiro', 'recepcao', 'responsavel_stock'] as $perfil) {
-        $utilizador = 'demo.whatsapp.' . $tag . '.' . $perfil;
+        $utilizador = 'teste.auto.whatsapp.' . $tag . '.' . $perfil;
         $password = bin2hex(random_bytes(16));
         $utilizadores[$perfil] = [
             'id' => criar_utilizador_teste($pdo, $utilizador, $perfil, $password),

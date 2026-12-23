@@ -114,7 +114,7 @@ $ids = [];
 try {
     foreach ($perfis as $perfil => $sufixo) {
         $nome = 'Demo Pesquisa ' . $tag . ' ' . $perfil;
-        $utilizador = 'demo.pesq.' . strtolower($tag) . '.' . $sufixo;
+        $utilizador = 'teste.auto.pesq.' . strtolower($tag) . '.' . $sufixo;
         $password = bin2hex(random_bytes(16));
         $idsUtilizadores[] = criar_funcionario_pesquisa($pdo, $nome, $utilizador, $perfil, $password);
         $passwords[$perfil] = $password;
@@ -273,7 +273,7 @@ try {
                 ? 'VACINAS_GESTAO=' . $valorSessao
                 : 'PHPSESSID=' . $valorSessao;
             $termo = $modulo === 'utilizadores'
-                ? 'demo.pesq.' . strtolower($tag)
+                ? 'teste.auto.pesq.' . strtolower($tag)
                 : 'Pesquisa' . $tag;
             $resposta = pedido_pesquisa_http(
                 $base . '/api/pesquisa.php?modulo=' . rawurlencode($modulo) . '&q=' . rawurlencode($termo),

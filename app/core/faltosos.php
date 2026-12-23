@@ -80,7 +80,8 @@ function listar_vacinacoes_validas_faltosos(PDO $pdo, $criancaId = 0) {
         $params[] = (int) $criancaId;
     }
     $stmt = $pdo->prepare(
-        "SELECT vc.id, vc.crianca_id, vc.vacina_id, vc.calendario_id, vc.numero_dose, vc.data_administracao
+        "SELECT vc.id, vc.crianca_id, vc.vacina_id, vc.calendario_id, vc.numero_dose,
+                vc.data_administracao, vc.data_desconhecida, vc.transcrita, vc.validada_em
          FROM vacinacoes vc
          WHERE {$where}
          ORDER BY vc.data_administracao, vc.id"
@@ -166,8 +167,12 @@ function calcular_estado_calendario(array $crianca, array $oportunidades, array 
 
         if ($vacinacoesAnteriores && $oportunidade['intervalo_minimo_dias'] !== null) {
             $ultima = end($vacinacoesAnteriores);
-            $aposIntervalo = data_mais_dias($ultima['data_administracao'], (int) $oportunidade['intervalo_minimo_dias']);
-            if ($aposIntervalo > $dataElegivel) $dataElegivel = $aposIntervalo;
+            if (data_iso_valida($ultima['data_administracao'] ?? null)) {
+                $aposIntervalo = data_mais_dias($ultima['data_administracao'], (int) $oportunidade['intervalo_minimo_dias']);
+                if ($aposIntervalo > $dataElegivel) $dataElegivel = $aposIntervalo;
+            } elseif (!empty($ultima['data_desconhecida'])) {
+                $motivos[] = 'A data da dose anterior é desconhecida; o intervalo mínimo não pode ser verificado.';
+            }
         }
 
         $dataEstado = $elegivel ? $dataElegivel : $prevista;
@@ -197,6 +202,10 @@ function calcular_estado_calendario(array $crianca, array $oportunidades, array 
             'dias_ate' => $diasAte,
             'validar_clinica' => (bool) $oportunidade['validar_clinica'],
             'vacinacao_id' => $feita ? (int) $cumprem[0]['id'] : null,
+            'data_desconhecida' => $feita && !empty($cumprem[0]['data_desconhecida']),
+            'transcricao_por_validar' => $feita
+                && !empty($cumprem[0]['transcrita'])
+                && empty($cumprem[0]['validada_em']),
         ];
     }
     return $resultado;
@@ -303,13 +312,21 @@ function listar_faltosos_recepcao(PDO $pdo, array $filtros = [], $porPagina = 20
     }
     if ($termo !== '') {
         $like = '%' . pesquisa_escapar_like($termo) . '%';
+        $telefone = normalizar_telefone($termo);
+        $telefoneLike = $telefone !== '' ? '%' . pesquisa_escapar_like($telefone) . '%' : null;
         $condicoes[] = "(c.nome LIKE ? ESCAPE '\\\\'
             OR c.numero_processo LIKE ? ESCAPE '\\\\'
             OR c.numero_cartao LIKE ? ESCAPE '\\\\'
             OR e.nome LIKE ? ESCAPE '\\\\'
             OR e.telefone LIKE ? ESCAPE '\\\\'
-            OR e.telefone_alt LIKE ? ESCAPE '\\\\')";
+            OR e.telefone_alt LIKE ? ESCAPE '\\\\'
+            " . ($telefoneLike !== null
+                ? "OR e.telefone LIKE ? ESCAPE '\\\\' OR e.telefone_alt LIKE ? ESCAPE '\\\\'"
+                : '') . ')';
         array_push($parametros, $like, $like, $like, $like, $like, $like);
+        if ($telefoneLike !== null) {
+            array_push($parametros, $telefoneLike, $telefoneLike);
+        }
     }
 
     $sql = "

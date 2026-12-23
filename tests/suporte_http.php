@@ -11,12 +11,16 @@ function conexao_teste_root() {
     return new PDO($dsn, $config['username'], $config['password'], $config['options']);
 }
 
-function criar_utilizador_teste(PDO $pdo, $utilizador, $perfil, $password) {
+function criar_utilizador_teste(PDO $pdo, $utilizador, $perfil, $password, $nome = null) {
+    if (!is_string($utilizador) || preg_match('/^teste\.auto\./D', $utilizador) !== 1) {
+        throw new InvalidArgumentException('Os testes só podem criar contas com prefixo teste.auto.');
+    }
+    $nomeConta = $nome === null ? $utilizador : (string) $nome;
     $stmt = $pdo->prepare(
         'INSERT INTO utilizadores (nome, utilizador, password_hash, perfil, ativo, deve_mudar_password)
          VALUES (?, ?, ?, ?, TRUE, FALSE)'
     );
-    $stmt->execute([$utilizador, $utilizador, password_hash($password, PASSWORD_ARGON2ID), $perfil]);
+    $stmt->execute([$nomeConta, $utilizador, password_hash($password, PASSWORD_ARGON2ID), $perfil]);
     return (int) $pdo->lastInsertId();
 }
 
@@ -82,6 +86,15 @@ function verificar_teste($condicao, $mensagem, &$falhas, &$total) {
 }
 
 function limpar_utilizador_teste(PDO $pdo, $id, $utilizador) {
+    if (!is_string($utilizador) || preg_match('/^teste\.auto\./D', $utilizador) !== 1) {
+        throw new InvalidArgumentException('Os testes só podem limpar contas com prefixo teste.auto.');
+    }
+    $stmt = $pdo->prepare('SELECT utilizador FROM utilizadores WHERE id = ? LIMIT 1');
+    $stmt->execute([(int) $id]);
+    $actual = $stmt->fetchColumn();
+    if ($actual !== $utilizador) {
+        throw new RuntimeException('A limpeza recusou um ID de conta que não corresponde ao utilizador informado.');
+    }
     $stmt = $pdo->prepare('DELETE FROM login_tentativas WHERE utilizador = ?');
     $stmt->execute([$utilizador]);
     $stmt = $pdo->prepare('DELETE FROM auditoria WHERE utilizador_id = ?');

@@ -139,7 +139,7 @@ try {
 
     // Utilizadores e sessões HTTP.
     foreach (['rec' => 'recepcao', 'enf' => 'enfermeiro', 'sto' => 'responsavel_stock', 'adm' => 'administrador'] as $abrev => $perfil) {
-        $nome = 'fg_' . strtolower($abrev) . '_' . strtolower($sufixo);
+        $nome = 'teste.auto.fg_' . strtolower($abrev) . '_' . strtolower($sufixo);
         $id = criar_utilizador_teste($pdo, $nome, $perfil, $password);
         $utilizadores[$abrev] = ['id' => $id, 'nome' => $nome];
         $cookies[$abrev] = $pasta . '/' . $abrev . '.txt';
@@ -257,7 +257,10 @@ try {
     verificar_teste($resposta['status'] === 200 && strpos($resposta['corpo'], $nomes[1]) !== false, 'pesquisa normaliza telefone apenas com dígitos', $falhas, $total);
     $resposta = pedido_http_teste($base . '/faltosos.php?q=' . rawurlencode('CARTG' . $sufixo . '01') . '&estado=em_atraso', $cookies['adm']);
     verificar_teste($resposta['status'] === 200 && strpos($resposta['corpo'], $nomes[1]) !== false, 'pesquisa por número de cartão funciona', $falhas, $total);
-    $resposta = pedido_http_teste($base . '/faltosos.php?q=' . rawurlencode($sufixo) . '&estado=a_vencer', $cookies['rec']);
+    $resposta = pedido_http_teste(
+        $base . '/faltosos.php?q=' . rawurlencode('CARTG' . $sufixo . '02') . '&estado=a_vencer',
+        $cookies['rec']
+    );
     verificar_teste($resposta['status'] === 200 && strpos($resposta['corpo'], $nomes[2]) !== false && strpos($resposta['corpo'], $nomes[1]) === false, 'filtro a vencer isola a fixture com dose próxima', $falhas, $total);
     $pagina = listar_criancas_com_calendario($pdo, $sufixo, 'em_atraso', 1, 2);
     verificar_teste($pagina['total'] >= 4 && $pagina['paginas'] === 2 && count($pagina['registos']) === 2, 'listagem de faltosos é paginada', $falhas, $total);
@@ -275,7 +278,7 @@ try {
         verificar_teste($item !== '' && strpos($item, 'faltosos.php') !== false && strpos($item, 'Em desenvolvimento') === false, "menu Faltosos ativo para {$abrev}", $falhas, $total);
     }
     $item = linha_menu_faltosos_g(pedido_http_teste($base . '/painel.php', $cookies['sto'])['corpo']);
-    verificar_teste($item !== '' && strpos($item, 'Sem acesso') !== false && strpos($item, '<a ') === false, 'menu Faltosos nega acesso ao responsável de stock', $falhas, $total);
+    verificar_teste($item === '', 'menu Faltosos omite o módulo sem permissão ao responsável de stock', $falhas, $total);
 
     // Contactos manuais: três canais, validações, permissões e eliminação lógica.
     $criancaContactoG = $criancas[1];
@@ -289,7 +292,7 @@ try {
     verificar_teste($contacto['canal'] === 'telefone' && $contacto['resultado'] === $resultado && (int) $contacto['utilizador_id'] === (int) $utilizadores['rec']['id'], 'contacto guarda canal, resultado e autor', $falhas, $total);
     $resposta = pedido_http_teste($base . '/faltoso_detalhe.php?id=' . $criancas[1], $cookies['rec']);
     verificar_teste(strpos($resposta['corpo'], '<script>alert(1)</script>') === false && strpos($resposta['corpo'], '&lt;script&gt;alert(1)&lt;/script&gt;') !== false, 'resultado do contacto é escapado no HTML', $falhas, $total);
-    verificar_teste(strpos($resposta['corpo'], 'role="alert"') !== false, 'mensagem de sucesso do contacto usa role alert', $falhas, $total);
+    verificar_teste(strpos($resposta['corpo'], 'role="status"') !== false, 'mensagem de sucesso do contacto usa role status', $falhas, $total);
 
     foreach (['sms', 'whatsapp'] as $canal) {
         $resposta = post_contacto_g($base, $cookies['enf'], $criancas[1], ['canal' => $canal, 'resultado' => 'Resultado ' . $canal]);

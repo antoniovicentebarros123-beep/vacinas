@@ -186,8 +186,8 @@ foreach ($ficheirosAtuais as $ficheiro) {
     }
 }
 
-// A classe em-breve pertencia aos módulos pendentes e não é mais exigida.
-$classesReferencia = array_values(array_diff(array_unique($classesReferencia), ['em-breve']));
+// As classes de módulos pendentes não são geradas pelos módulos ativos.
+$classesReferencia = array_values(array_diff(array_unique($classesReferencia), ['em-breve', 'item-menu']));
 $classesAtuais = array_values(array_unique($classesAtuais));
 sort($classesReferencia);
 sort($classesAtuais);

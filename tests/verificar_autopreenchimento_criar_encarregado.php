@@ -58,7 +58,7 @@ try {
     $configOriginal = $valorOriginal === false ? null : (string) $valorOriginal;
 
     foreach (['administrador', 'enfermeiro', 'recepcao', 'responsavel_stock'] as $perfil) {
-        $nome = 'demo.autocriar.' . $tag . '.' . $perfil;
+        $nome = 'teste.auto.autocriar.' . $tag . '.' . $perfil;
         $utilizadores[$perfil] = $nome;
         $passwords[$perfil] = bin2hex(random_bytes(16));
         $idsUtilizadores[$perfil] = criar_utilizador_teste($pdo, $nome, $perfil, $passwords[$perfil]);

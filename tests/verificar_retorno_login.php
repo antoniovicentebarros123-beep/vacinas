@@ -147,7 +147,7 @@ try {
 
     $password = bin2hex(random_bytes(16)) . 'A!';
     foreach (['administrador', 'recepcao'] as $perfil) {
-        $nome = 'demo.retorno.' . $tag . '.' . $perfil;
+        $nome = 'teste.auto.retorno.' . $tag . '.' . $perfil;
         $nomesUtilizadores[$perfil] = $nome;
         $idsUtilizadores[$perfil] = criar_utilizador_teste($pdo, $nome, $perfil, $password);
     }

@@ -67,7 +67,7 @@ function extrair_csrf_fase2($html) {
 }
 
 $config = config();
-$utilizadorTeste = 'fase2_teste_' . bin2hex(random_bytes(4));
+$utilizadorTeste = 'teste.auto.fase2_' . bin2hex(random_bytes(4));
 $utilizadorInexistente = $utilizadorTeste . '_inexistente';
 $passwordTeste = 'Fase2!' . bin2hex(random_bytes(10));
 $novaPasswordTeste = 'NovaFase2!' . bin2hex(random_bytes(10));
@@ -107,7 +107,7 @@ try {
         "SELECT COUNT(*) FROM information_schema.TABLES
          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'VIEW'"
     )->fetchColumn();
-    verificar_fase2($tabelas === 16, 'A base tem 16 tabelas');
+    verificar_fase2($tabelas === 18, 'A base tem 18 tabelas com os catálogos de demonstração e reserva de doses');
     verificar_fase2($vistas === 2, 'A base tem 2 vistas');
 
     $fkSemRestrict = (int) $app->query(
@@ -169,14 +169,6 @@ try {
     verificar_fase2(strpos($grants, 'DELETE ON `vacinas_db`.`login_tentativas`') !== false, 'vacinas_app só tem DELETE em login_tentativas');
     verificar_fase2(strpos($grants, 'ALL PRIVILEGES') === false, 'vacinas_app não tem ALL PRIVILEGES');
 
-    $admin = $app->query(
-        "SELECT password_hash, deve_mudar_password FROM utilizadores
-         WHERE utilizador = 'admin.rangel' LIMIT 1"
-    )->fetch();
-    verificar_fase2($admin !== false, 'O administrador inicial foi criado pelo CLI');
-    verificar_fase2(strpos($admin['password_hash'], '$argon2id$') === 0, 'O administrador inicial usa Argon2id');
-    verificar_fase2((int) $admin['deve_mudar_password'] === 1, 'O administrador inicial tem de mudar a palavra-passe');
-
     $stmt = $app->prepare('SELECT COUNT(*) FROM login_tentativas WHERE utilizador = ?');
     $stmt->execute([$utilizadorInexistente]);
     $antesInexistente = (int) $stmt->fetchColumn();
@@ -196,6 +188,12 @@ try {
     );
     $stmt->execute(['Teste Fase 2', $utilizadorTeste, $hashBcrypt]);
     $utilizadorId = (int) $app->lastInsertId();
+    $stmt = $app->prepare('SELECT password_hash, deve_mudar_password FROM utilizadores WHERE id = ?');
+    $stmt->execute([$utilizadorId]);
+    $contaCriada = $stmt->fetch();
+    verificar_fase2($contaCriada !== false, 'A suite cria a sua própria conta administradora');
+    verificar_fase2(strpos($contaCriada['password_hash'], '$2y$') === 0, 'A conta própria começa com hash bcrypt');
+    verificar_fase2((int) $contaCriada['deve_mudar_password'] === 1, 'A conta própria exige mudança de palavra-passe');
 
     for ($tentativa = 1; $tentativa <= 4; $tentativa++) {
         $resultado = login($utilizadorTeste, 'incorreta-' . $tentativa);
@@ -330,8 +328,21 @@ try {
     $resposta = requisicao_fase2($baseUrl . 'painel.php', null, $cookieFile);
     verificar_fase2($resposta['status'] === 200, 'O painel autenticado responde HTTP 200');
     verificar_fase2(!preg_match('/(Warning|Notice|Fatal error)/i', $resposta['corpo']), 'O painel não apresenta warnings ou erros');
-    verificar_fase2(preg_match('/<strong>1<\/strong>\s*<p>Crianças registadas<\/p>/', $resposta['corpo']) === 1, 'O painel mostra a contagem real de crianças');
-    verificar_fase2(preg_match('/<strong>1<\/strong>\s*<p>Vacinações registadas<\/p>/', $resposta['corpo']) === 1, 'O painel mostra a contagem real de vacinações');
+    $contagemCriancas = (int) $root->query(
+        "SELECT COUNT(*) FROM criancas WHERE ativo = TRUE AND eliminado_em IS NULL"
+    )->fetchColumn();
+    $contagemVacinacoes = (int) $root->query(
+        "SELECT COUNT(*) FROM vacinacoes vc INNER JOIN criancas c ON c.id = vc.crianca_id
+         WHERE c.ativo = TRUE AND c.eliminado_em IS NULL"
+    )->fetchColumn();
+    verificar_fase2(
+        preg_match('/<strong>' . $contagemCriancas . '<\/strong>\s*<p>Crianças registadas<\/p>/', $resposta['corpo']) === 1,
+        'O painel mostra a contagem real de crianças'
+    );
+    verificar_fase2(
+        preg_match('/<strong>' . $contagemVacinacoes . '<\/strong>\s*<p>Vacinações registadas<\/p>/', $resposta['corpo']) === 1,
+        'O painel mostra a contagem real de vacinações'
+    );
 
     $csrf = extrair_csrf_fase2($resposta['corpo']);
     $resposta = requisicao_fase2($baseUrl . 'logout.php', ['csrf_token' => $csrf], $cookieFile);

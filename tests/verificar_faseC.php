@@ -41,7 +41,7 @@ function post_gestao_lista_teste($gestaoBase, $cookie, array $dados) {
 
 try {
     foreach (['adm' => 'administrador', 'enf' => 'enfermeiro', 'rec' => 'recepcao', 'sto' => 'responsavel_stock', 'adm2' => 'administrador'] as $abrev => $perfil) {
-        $nome = 'fc_' . $abrev . '_' . $sufixo;
+        $nome = 'teste.auto.fc_' . $abrev . '_' . $sufixo;
         $id = criar_utilizador_teste($pdo, $nome, $perfil, $password);
         $utilizadores[$abrev] = ['id' => $id, 'nome' => $nome];
     }
@@ -92,7 +92,7 @@ try {
     $painel = pedido_http_teste($base . '/painel.php', $cookies['admMain']);
     verificar_teste($painel['status'] === 200 && stripos($painel['corpo'], '/gestao/') === false, 'aplicação principal não contém ligação para a gestão', $falhas, $total);
 
-    $novoNome = 'fc_novo_' . $sufixo;
+    $novoNome = 'teste.auto.fc_novo_' . $sufixo;
     $dados = ['nome' => 'Teste Demo Funcionário ' . $sufixo, 'utilizador' => $novoNome, 'perfil' => 'enfermeiro'];
     $resposta = post_form_http_teste($gestao, 'funcionario_form.php', $cookies['adm'], $dados);
     verificar_teste($resposta['status'] === 302 && strpos($resposta['cabecalhos'], 'gestao/funcionarios.php') !== false, 'administrador cria funcionário', $falhas, $total);
@@ -183,7 +183,7 @@ try {
     $resposta = pedido_http_teste($gestao . '/funcionarios.php', $cookies['adm2']);
     verificar_teste($resposta['status'] === 302 && strpos($resposta['cabecalhos'], 'gestao/index.php') !== false, 'sessão de gestão é revogada ao desativar a conta', $falhas, $total);
 
-    $nomeBloqueio = 'fc_bloqueio_' . $sufixo;
+    $nomeBloqueio = 'teste.auto.fc_bloqueio_' . $sufixo;
     $idBloqueio = criar_utilizador_teste($pdo, $nomeBloqueio, 'administrador', $password);
     $utilizadores['bloqueio'] = ['id' => $idBloqueio, 'nome' => $nomeBloqueio];
     $cookieBloqueio = $pastaTemporaria . '/bloqueio.txt';

@@ -66,7 +66,7 @@ try {
     verificar_teste(relatorios_cabecalhos_csv('auditoria')[0] === 'Data/hora', 'cabeçalhos de auditoria estão definidos', $falhas, $total);
 
     foreach (['rec' => 'recepcao', 'enf' => 'enfermeiro', 'sto' => 'responsavel_stock', 'adm' => 'administrador'] as $abrev => $perfil) {
-        $nome = 'fh_' . strtolower($abrev) . '_' . strtolower($sufixo);
+        $nome = 'teste.auto.fh_' . strtolower($abrev) . '_' . strtolower($sufixo);
         $id = criar_utilizador_teste($pdo, $nome, $perfil, $password);
         $utilizadores[$abrev] = ['id' => $id, 'nome' => $nome];
         $cookies[$abrev] = $pasta . '/' . $abrev . '.txt';
@@ -238,7 +238,7 @@ try {
     verificar_teste(strpos($resposta['corpo'], 'Validade próxima') !== false && strpos($resposta['corpo'], 'Vencido') !== false, 'relatório stock mostra estados de validade', $falhas, $total);
     $resposta = pedido_http_teste($base . '/relatorios.php?tipo=stock&vacina_id=1', $cookies['sto']);
     verificar_teste(strpos($resposta['corpo'], 'LOTEH' . $sufixo . '-1-0') !== false && strpos($resposta['corpo'], 'LOTEH' . $sufixo . '-2-1') === false, 'relatório stock filtra por vacina', $falhas, $total);
-    $resposta = pedido_http_teste($base . '/relatorios.php?tipo=stock&data_inicio=' . $hoje->modify('+100 days')->format('Y-m-d'), $cookies['sto']);
+    $resposta = pedido_http_teste($base . '/relatorios.php?tipo=stock&data_inicio=2100-01-01', $cookies['sto']);
     verificar_teste(strpos($resposta['corpo'], 'Nenhum registo encontrado') !== false, 'relatório stock filtra intervalo de validade', $falhas, $total);
 
     $urlFalt = '/relatorios.php?tipo=faltosos&data_inicio=' . $dataHoje . '&data_fim=' . $dataHoje;
@@ -257,7 +257,15 @@ try {
 
     foreach (['enf', 'adm'] as $abrev) {
         $resposta = pedido_http_teste($base . '/cartao_vacinas.php?id=' . $criancas[1], $cookies[$abrev]);
-        verificar_teste($resposta['status'] === 200 && strpos($resposta['corpo'], 'BCG') !== false && strpos($resposta['corpo'], 'Polio oral') === false, "2.ª via do perfil {$abrev} exclui vacinação anulada", $falhas, $total);
+        verificar_teste(
+            $resposta['status'] === 200
+                && strpos($resposta['corpo'], 'BCG') !== false
+                && preg_match('/Polio oral<\/td>\s*<td>1<\/td>/i', $resposta['corpo']) !== 1
+                && preg_match('/Polio oral<\/td>\s*<td>0<\/td>/i', $resposta['corpo']) === 1,
+            "2.ª via do perfil {$abrev} exclui a dose anulada sem ocultar a dose 0 pendente",
+            $falhas,
+            $total
+        );
         verificar_teste(strpos($resposta['corpo'], 'data-acao="imprimir-cartao"') !== false && strpos($resposta['corpo'], 'cartao.js') !== false, "2.ª via do perfil {$abrev} oferece impressão externa", $falhas, $total);
         verificar_teste(strpos($resposta['corpo'], '&lt;b&gt;' . $sufixo . '&lt;/b&gt;') !== false && strpos($resposta['corpo'], '<b>' . $sufixo . '</b>') === false, "2.ª via do perfil {$abrev} escapa o nome", $falhas, $total);
         verificar_teste(sem_inline_h($resposta['corpo']), "2.ª via do perfil {$abrev} não tem script ou evento inline", $falhas, $total);

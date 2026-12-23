@@ -61,7 +61,7 @@ $ids = [];
 
 try {
     foreach ($perfis as $perfil => $sufixo) {
-        $utilizador = 'demo.rel.' . strtolower($tag) . '.' . $sufixo;
+        $utilizador = 'teste.auto.rel.' . strtolower($tag) . '.' . $sufixo;
         $password = bin2hex(random_bytes(16));
         $ids[] = criar_utilizador_teste(
             $pdo,

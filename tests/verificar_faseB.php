@@ -26,7 +26,7 @@ try {
         'adm' => 'administrador',
     ];
     foreach ($perfis as $abrev => $perfil) {
-        $nome = 'fb_' . $abrev . '_' . $sufixo;
+        $nome = 'teste.auto.fb_' . $abrev . '_' . $sufixo;
         $id = criar_utilizador_teste($pdo, $nome, $perfil, $password);
         $utilizadores[$abrev] = ['id' => $id, 'nome' => $nome];
         $cookie = $pastaTemporaria . '/' . $abrev . '.txt';

@@ -96,7 +96,7 @@ $pdo = conexao_teste_root();
 
 try {
     foreach (['rec' => 'recepcao', 'enf' => 'enfermeiro', 'enf2' => 'enfermeiro', 'sto' => 'responsavel_stock', 'adm' => 'administrador'] as $abrev => $perfil) {
-        $nome = 'ff_' . strtolower($abrev) . '_' . strtolower($sufixo);
+        $nome = 'teste.auto.ff_' . strtolower($abrev) . '_' . strtolower($sufixo);
         $id = criar_utilizador_teste($pdo, $nome, $perfil, $password);
         $utilizadores[$abrev] = ['id' => $id, 'nome' => $nome];
         $cookies[$abrev] = $pasta . '/' . $abrev . '.txt';
@@ -290,6 +290,7 @@ try {
                 $pdo->prepare("DELETE FROM stock_movimentos WHERE vacinacao_id IN ({$mv})")->execute($vacIds);
                 $pdo->prepare("DELETE FROM auditoria WHERE entidade = 'vacinacoes' AND entidade_id IN ({$mv})")->execute($vacIds);
             }
+            $pdo->prepare("DELETE FROM vacinacao_doses_ativas WHERE crianca_id IN ({$m})")->execute($ids);
             $pdo->prepare("DELETE FROM vacinacoes WHERE crianca_id IN ({$m})")->execute($ids);
             $stmt = $pdo->prepare("SELECT id FROM atendimentos WHERE crianca_id IN ({$m})");
             $stmt->execute($ids);

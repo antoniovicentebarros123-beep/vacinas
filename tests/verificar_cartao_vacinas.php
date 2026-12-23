@@ -26,7 +26,7 @@ $cookies = [];
 
 try {
     foreach (['enfermeiro', 'recepcao'] as $perfil) {
-        $utilizador = 'demo.cartao.' . $tag . '.' . $perfil;
+        $utilizador = 'teste.auto.cartao.' . $tag . '.' . $perfil;
         $password = bin2hex(random_bytes(16));
         $utilizadores[$perfil] = [
             'nome' => 'Demo Cartão ' . $tag . ' ' . $perfil,

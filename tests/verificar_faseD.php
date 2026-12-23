@@ -70,7 +70,7 @@ try {
         'adm' => 'administrador',
     ];
     foreach ($perfis as $abrev => $perfil) {
-        $nome = 'fd_' . $abrev . '_' . $sufixo;
+        $nome = 'teste.auto.fd_' . $abrev . '_' . $sufixo;
         $id = criar_utilizador_teste($pdo, $nome, $perfil, $password);
         $utilizadores[$abrev] = ['id' => $id, 'nome' => $nome];
         $cookie = $pastaTemporaria . '/' . $abrev . '.txt';
@@ -301,7 +301,7 @@ try {
     $resposta = post_transicao_teste($base, $cookies['adm'], $atendimentoC, 'cancelado', 'Cancelamento fictício.');
     verificar_teste($resposta['status'] === 403, 'administrador não cancela atendimento', $falhas, $total);
     $resposta = post_transicao_teste($base, $cookies['enf'], $atendimentoC, 'cancelado', 'Cancelamento fictício.');
-    verificar_teste($resposta['status'] === 302 && estado_atendimento_teste($pdo, $atendimentoC)['estado'] === 'aguardando', 'enfermeiro não cancela atendimento', $falhas, $total);
+    verificar_teste($resposta['status'] === 403 && estado_atendimento_teste($pdo, $atendimentoC)['estado'] === 'aguardando', 'enfermeiro não cancela atendimento', $falhas, $total);
 
     $resposta = post_transicao_teste($base, $cookies['rec'], $atendimentoC, 'cancelado', 'Cancelamento fictício a pedido do encarregado.');
     $estadoC = estado_atendimento_teste($pdo, $atendimentoC);
@@ -322,7 +322,7 @@ try {
     verificar_teste($resposta['status'] === 302 && estado_atendimento_teste($pdo, $atendimentoD)['estado'] === 'sem_vacina', 'transição a partir de sem-vacina é recusada', $falhas, $total);
 
     $resposta = post_transicao_teste($base, $cookies['rec'], $atendimentoA, 'iniciar', '');
-    verificar_teste($resposta['status'] === 302 && estado_atendimento_teste($pdo, $atendimentoA)['estado'] === 'aguardando', 'recepção não inicia atendimento', $falhas, $total);
+    verificar_teste($resposta['status'] === 403 && estado_atendimento_teste($pdo, $atendimentoA)['estado'] === 'aguardando', 'recepção não inicia atendimento', $falhas, $total);
     $resposta = post_transicao_teste($base, $cookies['enf'], $atendimentoA, 'iniciar', '');
     $estadoA = estado_atendimento_teste($pdo, $atendimentoA);
     verificar_teste($resposta['status'] === 302 && $estadoA['estado'] === 'em_atendimento', 'enfermeiro inicia atendimento aguardando', $falhas, $total);
@@ -355,12 +355,12 @@ try {
     }
     $painelStock = pedido_http_teste($base . '/painel.php', $cookies['sto']);
     $itemStock = item_menu_atendimento_teste($painelStock['corpo']);
-    verificar_teste($itemStock !== '' && strpos($itemStock, '<a ') === false && strpos($itemStock, 'Sem acesso') !== false, 'menu Atendimento mostra sem acesso para stock', $falhas, $total);
+    verificar_teste($itemStock === '', 'menu Atendimento omite o módulo sem permissão para stock', $falhas, $total);
 
     $resposta = pedido_http_teste($base . '/assets/js/fila.js', $cookieAnonimo);
     verificar_teste($resposta['status'] === 200 && strpos($resposta['cabecalhos'], 'javascript') !== false, 'asset fila.js é servido como JavaScript', $falhas, $total);
     verificar_teste(strpos($resposta['corpo'], 'setInterval(atualizar, 12000)') !== false && strpos($resposta['corpo'], 'fetch(url') !== false, 'fila.js faz polling a cada 12 segundos', $falhas, $total);
-    verificar_teste(strpos($resposta['corpo'], 'addEventListener') !== false && strpos($resposta['corpo'], 'innerHTML') === false && strpos($resposta['corpo'], "setAttribute('role', 'alert')") !== false, 'fila.js usa listeners, DOM seguro e aviso acessível', $falhas, $total);
+    verificar_teste(strpos($resposta['corpo'], 'addEventListener') !== false && strpos($resposta['corpo'], 'innerHTML') === false && strpos($resposta['corpo'], "setAttribute('role', 'status')") !== false, 'fila.js usa listeners, DOM seguro e aviso acessível', $falhas, $total);
 
     $ficheirosPhp = [
         'app/core/atendimentos.php',

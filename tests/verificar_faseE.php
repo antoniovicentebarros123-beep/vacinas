@@ -48,7 +48,7 @@ $pdo = conexao_teste_root();
 try {
     $perfis = ['rec' => 'recepcao', 'enf' => 'enfermeiro', 'sto' => 'responsavel_stock', 'adm' => 'administrador'];
     foreach ($perfis as $abrev => $perfil) {
-        $nome = 'fe_' . strtolower($abrev) . '_' . strtolower($sufixo);
+        $nome = 'teste.auto.fe_' . strtolower($abrev) . '_' . strtolower($sufixo);
         $id = criar_utilizador_teste($pdo, $nome, $perfil, $password);
         $utilizadores[$abrev] = ['id' => $id, 'nome' => $nome];
         $cookies[$abrev] = $pasta . '/' . $abrev . '.txt';
@@ -186,7 +186,7 @@ try {
         }
     }
     $item = item_menu_stock_teste(pedido_http_teste($base . '/painel.php', $cookies['rec'])['corpo']);
-    verificar_teste(strpos($item, 'Sem acesso') !== false && strpos($item, '<a ') === false, 'menu Stock mostra sem acesso à recepção', $falhas, $total);
+    verificar_teste($item === '', 'menu Stock omite o módulo sem permissão à recepção', $falhas, $total);
 
     $resposta = pedido_http_teste($base . '/assets/css/modulos.css', $cookies['anonimo']);
     verificar_teste($resposta['status'] === 200 && strpos($resposta['cabecalhos'], 'text/css') !== false, 'CSS dos módulos é servido corretamente', $falhas, $total);
@@ -203,7 +203,7 @@ try {
     if ($pdo instanceof PDO) {
         // Limpa também lotes cuja resposta não permitiu obter o identificador.
         $stmt = $pdo->prepare("SELECT id FROM stock_lotes WHERE numero_lote LIKE ? AND criado_por_id IN (SELECT id FROM utilizadores WHERE utilizador LIKE ?)");
-        $stmt->execute([$marcador . '%', 'fe_%_' . strtolower($sufixo)]);
+        $stmt->execute([$marcador . '%', 'teste.auto.fe_%_' . strtolower($sufixo)]);
         foreach ($stmt->fetchAll() as $linha) $lotesIds[] = (int) $linha['id'];
         $lotesIds = array_values(array_unique($lotesIds));
         if ($lotesIds) {

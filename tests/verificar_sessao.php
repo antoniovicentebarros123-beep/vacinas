@@ -97,8 +97,8 @@ function ler_ultimo_acesso_sessao_teste($id, $nome) {
 $base = 'http://localhost/vacinacao-infantil-fase1a/vacinas/public';
 $sufixo = strtolower(bin2hex(random_bytes(5)));
 $password = bin2hex(random_bytes(16)) . 'A!';
-$adminNome = 'sessao.admin.' . $sufixo;
-$enfermeiroNome = 'sessao.enfermeiro.' . $sufixo;
+$adminNome = 'teste.auto.sessao.admin.' . $sufixo;
+$enfermeiroNome = 'teste.auto.sessao.enfermeiro.' . $sufixo;
 $pdo = conexao_teste_root();
 $adminId = 0;
 $enfermeiroId = 0;

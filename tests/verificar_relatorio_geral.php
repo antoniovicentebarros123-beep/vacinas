@@ -26,7 +26,7 @@ $criancaId = 0;
 
 try {
     foreach (['administrador', 'enfermeiro'] as $perfil) {
-        $utilizador = 'demo.relgeral.' . $tag . '.' . $perfil;
+        $utilizador = 'teste.auto.relgeral.' . $tag . '.' . $perfil;
         $password = bin2hex(random_bytes(16));
         $utilizadores[$perfil] = [
             'id' => criar_utilizador_teste($pdo, $utilizador, $perfil, $password),

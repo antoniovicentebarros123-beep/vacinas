@@ -30,7 +30,11 @@ CREATE TABLE IF NOT EXISTS perfis_demo (
         (tipo = 'crianca' AND data_nascimento IS NOT NULL AND sexo IS NOT NULL)
         OR tipo = 'encarregado'
     )
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Catálogo isolado de perfis fictícios para demonstrações';
+
+ALTER TABLE perfis_demo
+    COMMENT='Catálogo isolado de perfis fictícios para demonstrações';
 
 INSERT INTO configuracoes (chave, valor, descricao)
 SELECT 'autopreenchimento_ativo', '0', 'Activa o catálogo fictício de demonstração nos formulários'

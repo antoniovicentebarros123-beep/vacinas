@@ -106,7 +106,7 @@ try {
 
     foreach (['administrador','enfermeiro','recepcao','responsavel_stock'] as $perfil) {
         $sufixo = strtolower($perfil);
-        $utilizadores[$perfil] = 'demo.auto.' . strtolower($tag) . '.' . $sufixo;
+        $utilizadores[$perfil] = 'teste.auto.auto.' . strtolower($tag) . '.' . $sufixo;
         $passwords[$perfil] = bin2hex(random_bytes(16));
         $idsUtilizadores[] = criar_utilizador_teste($pdo, $utilizadores[$perfil], $perfil, $passwords[$perfil]);
         $cookies[$perfil] = $pasta . '/' . $sufixo . '.txt';
