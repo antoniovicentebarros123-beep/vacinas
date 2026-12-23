@@ -109,6 +109,40 @@ function existe_vacinacao_valida(PDO $pdo, $criancaId, $vacinaId, $dose) {
     return (bool) $stmt->fetch();
 }
 
+function reservar_dose_vacinacao(PDO $pdo, $criancaId, $vacinaId, $dose, $vacinacaoId) {
+    $parametros = [(int) $criancaId, (int) $vacinaId, (int) $dose];
+    $stmt = $pdo->prepare(
+        'SELECT vacinacao_id, activa
+         FROM vacinacao_doses_ativas
+         WHERE crianca_id = ? AND vacina_id = ? AND numero_dose = ?
+         FOR UPDATE'
+    );
+    $stmt->execute($parametros);
+    $reserva = $stmt->fetch();
+    if ($reserva) {
+        if ((bool) $reserva['activa'] && (int) $reserva['vacinacao_id'] !== (int) $vacinacaoId) {
+            $stmt = $pdo->prepare('SELECT id FROM vacinacao_anulacoes WHERE vacinacao_id = ?');
+            $stmt->execute([(int) $reserva['vacinacao_id']]);
+            if (!$stmt->fetch()) {
+                throw new RuntimeException('Já existe uma vacinação válida desta dose para a criança.');
+            }
+        }
+        $stmt = $pdo->prepare(
+            'UPDATE vacinacao_doses_ativas
+             SET vacinacao_id = ?, activa = TRUE
+             WHERE crianca_id = ? AND vacina_id = ? AND numero_dose = ?'
+        );
+        $stmt->execute(array_merge([(int) $vacinacaoId], $parametros));
+        return;
+    }
+
+    $stmt = $pdo->prepare(
+        'INSERT INTO vacinacao_doses_ativas (crianca_id, vacina_id, numero_dose, vacinacao_id, activa)
+         VALUES (?, ?, ?, ?, TRUE)'
+    );
+    $stmt->execute(array_merge($parametros, [(int) $vacinacaoId]));
+}
+
 function registrar_vacinacao_posto(PDO $pdo, $atendimentoId, array $entrada, $utilizadorId) {
     $validacao = validar_dados_vacinacao($entrada);
     if ($validacao['erros']) throw new RuntimeException($validacao['erros'][0]);
@@ -164,6 +198,7 @@ function registrar_vacinacao_posto(PDO $pdo, $atendimentoId, array $entrada, $ut
             $dados['local'] ?: null, 'posto', $dados['observacoes'] ?: null, $dados['reacoes'] ?: null,
         ]);
         $vacinacaoId = (int) $pdo->lastInsertId();
+        reservar_dose_vacinacao($pdo, $atendimento['crianca_id'], $dados['vacinaId'], $dados['dose'], $vacinacaoId);
         $stmt = $pdo->prepare("INSERT INTO stock_movimentos (lote_id, tipo, quantidade, motivo, vacinacao_id, utilizador_id) VALUES (?, 'saida_vacinacao', 1, 'Saída por vacinação', ?, ?)");
         $stmt->execute([$dados['loteId'], $vacinacaoId, (int) $utilizadorId]);
 
@@ -215,6 +250,7 @@ function registrar_vacinacao_externa(PDO $pdo, $criancaId, array $entrada, $util
             'externa', $dados['observacoes'] ?: null, $dados['reacoes'] ?: null,
         ]);
         $id = (int) $pdo->lastInsertId();
+        reservar_dose_vacinacao($pdo, $criancaId, $dados['vacinaId'], $dados['dose'], $id);
         registrar_auditoria($pdo, 'vacinacoes', $id, 'criar_externo', 'registo', null, $id, $utilizadorId);
         $pdo->commit();
         return $id;
@@ -258,18 +294,31 @@ function anular_vacinacao(PDO $pdo, $id, $motivo, $utilizadorId) {
     if (!texto_dentro_limite($motivo, 2000)) throw new RuntimeException('O motivo não pode exceder 2000 caracteres.');
     $pdo->beginTransaction();
     try {
-        $stmt = $pdo->prepare('SELECT id FROM vacinacoes WHERE id = ? FOR UPDATE');
-        $stmt->execute([(int) $id]);
-        if (!$stmt->fetch()) throw new RuntimeException('Vacinação não encontrada.');
-        $stmt = $pdo->prepare('SELECT id FROM vacinacao_anulacoes WHERE vacinacao_id = ? FOR UPDATE');
-        $stmt->execute([(int) $id]);
-        if ($stmt->fetch()) throw new RuntimeException('Esta vacinação já está anulada.');
-        $stmt = $pdo->prepare('INSERT INTO vacinacao_anulacoes (vacinacao_id, motivo, utilizador_id) VALUES (?, ?, ?)');
-        $stmt->execute([(int) $id, $motivo, (int) $utilizadorId]);
-        registrar_auditoria($pdo, 'vacinacoes', $id, 'anular', 'anulacao', null, 'registada', $utilizadorId);
+        anular_vacinacao_interna($pdo, $id, $motivo, $utilizadorId);
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
+}
+
+function anular_vacinacao_interna(PDO $pdo, $id, $motivo, $utilizadorId) {
+    $motivo = trim((string) $motivo);
+    if ($motivo === '') throw new RuntimeException('O motivo da anulação é obrigatório.');
+    if (!texto_dentro_limite($motivo, 2000)) throw new RuntimeException('O motivo não pode exceder 2000 caracteres.');
+    $stmt = $pdo->prepare('SELECT id FROM vacinacoes WHERE id = ? FOR UPDATE');
+    $stmt->execute([(int) $id]);
+    if (!$stmt->fetch()) throw new RuntimeException('Vacinação não encontrada.');
+    $stmt = $pdo->prepare('SELECT id FROM vacinacao_anulacoes WHERE vacinacao_id = ? FOR UPDATE');
+    $stmt->execute([(int) $id]);
+    if ($stmt->fetch()) throw new RuntimeException('Esta vacinação já está anulada.');
+    $stmt = $pdo->prepare('INSERT INTO vacinacao_anulacoes (vacinacao_id, motivo, utilizador_id) VALUES (?, ?, ?)');
+    $stmt->execute([(int) $id, $motivo, (int) $utilizadorId]);
+    $stmt = $pdo->prepare(
+        'UPDATE vacinacao_doses_ativas
+         SET vacinacao_id = NULL, activa = FALSE
+         WHERE vacinacao_id = ?'
+    );
+    $stmt->execute([(int) $id]);
+    registrar_auditoria($pdo, 'vacinacoes', $id, 'anular', 'anulacao', null, 'registada', $utilizadorId);
 }

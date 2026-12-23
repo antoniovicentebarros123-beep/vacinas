@@ -132,6 +132,7 @@ function relatorio_vacinacoes(PDO $pdo, array $filtros) {
     }
     $stmt = $pdo->prepare(
         "SELECT vc.id, vc.data_administracao, vc.numero_dose, vc.origem,
+                vc.transcrita, vc.validada_em, vc.data_desconhecida,
                 c.id AS crianca_id, c.nome AS crianca_nome, c.numero_processo, v.nome AS vacina_nome,
                 CASE WHEN vc.origem = 'externa'
                     THEN COALESCE(NULLIF(vc.administrado_por_nome, ''), 'Não identificado')
@@ -314,7 +315,14 @@ function relatorios_linha_csv($tipo, array $linha) {
         return [data_pt_simples(substr((string) $linha['criado_em'], 0, 10)), $linha['id'], $linha['crianca_nome'], $linha['numero_processo'], $linha['vacina_nome'], $linha['motivo']];
     }
     if ($tipo === 'vacinacoes') {
-        return [data_pt_simples($linha['data_administracao']), $linha['crianca_nome'], $linha['numero_processo'], $linha['vacina_nome'], $linha['numero_dose'], $linha['profissional'], $linha['origem'] === 'externa' ? 'Externa' : 'Posto', (int) $linha['valida'] === 1 ? 'Válida' : 'Anulada'];
+        $origem = $linha['origem'] === 'externa' ? 'Externa' : 'Posto';
+        if (!empty($linha['transcrita']) && $linha['validada_em'] === null && (int) $linha['valida'] === 1) {
+            $origem .= ', por validar';
+        }
+        $estado = (int) $linha['valida'] !== 1
+            ? 'Anulada'
+            : ((!empty($linha['transcrita']) && $linha['validada_em'] === null) ? 'Por validar' : 'Válida');
+        return [data_pt_simples($linha['data_administracao']), $linha['crianca_nome'], $linha['numero_processo'], $linha['vacina_nome'], $linha['numero_dose'], $linha['profissional'], $origem, $estado];
     }
     if ($tipo === 'stock') {
         return [$linha['vacina_nome'], $linha['numero_lote'], data_pt_simples($linha['validade']), $linha['fabricante'], $linha['saldo_atual'], $linha['estado_rotulo']];

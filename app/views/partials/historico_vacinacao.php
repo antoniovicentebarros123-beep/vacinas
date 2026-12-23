@@ -13,11 +13,11 @@
             <thead><tr><th scope="col">Data</th><th scope="col">Vacina</th><th scope="col">Dose</th><th scope="col">Lote</th><th scope="col">Origem</th><th scope="col">Estado</th><th scope="col">Observações</th><?php if (!empty($podeAnular)): ?><th scope="col" class="acoes">Anulação</th><?php endif; ?></tr></thead>
             <tbody><?php foreach ($historico as $registo): ?>
                 <tr<?php echo $registo['anulacao_id'] !== null ? ' class="registo-anulado"' : ''; ?>>
-                    <td><?php echo e(data_pt_simples($registo['data_administracao'])); ?></td>
+                    <td><?php echo e(!empty($registo['data_desconhecida']) ? 'Data desconhecida' : data_pt_simples($registo['data_administracao'])); ?></td>
                     <td><?php echo e($registo['vacina_nome']); ?></td><td><?php echo e($registo['numero_dose']); ?></td>
                     <td><?php echo e($registo['origem'] === 'externa' ? 'Não aplicável' : ($registo['numero_lote'] ?: '—')); ?></td>
-                    <td><?php echo $registo['origem'] === 'externa' ? 'Externa' : 'Posto'; ?></td>
-                    <td><?php if ($registo['anulacao_id'] !== null): ?><span class="etiqueta etiqueta-erro">Anulada</span><?php else: ?><span class="etiqueta etiqueta-sucesso">Válida</span><?php endif; ?></td>
+                    <td><?php echo $registo['origem'] === 'externa' ? 'Externa' : 'Posto'; ?><?php if (!empty($registo['transcrita']) && $registo['validada_em'] === null && $registo['anulacao_id'] === null): ?>, por validar<?php endif; ?></td>
+                    <td><?php if ($registo['anulacao_id'] !== null): ?><span class="etiqueta etiqueta-erro">Anulada</span><?php elseif (!empty($registo['transcrita']) && $registo['validada_em'] === null): ?><span class="etiqueta etiqueta-aviso">Por validar</span><?php else: ?><span class="etiqueta etiqueta-sucesso">Válida</span><?php endif; ?></td>
                     <td><?php if ($registo['anulacao_id'] !== null): ?><?php echo e('Motivo: ' . $registo['anulacao_motivo'] . ' · Por: ' . $registo['anulada_por']); ?><?php else: ?><?php echo e($registo['observacoes'] ?: '—'); ?><?php endif; ?></td>
                     <?php if (!empty($podeAnular)): ?><td class="acoes"><?php if ($registo['anulacao_id'] === null): ?>
                         <form method="POST" action="<?php echo e(url_publica() . 'vacinacao_anular.php'); ?>" class="formulario-inline" data-confirm="Confirma a anulação? O stock não será devolvido automaticamente." data-confirm-titulo="Anular vacinação" data-confirm-botao="Anular" data-confirm-perigo data-confirm-motivo-obrigatorio>

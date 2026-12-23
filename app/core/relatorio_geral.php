@@ -81,7 +81,11 @@ function relatorio_geral_preparar(PDO $pdo, $seccao, $inicio, $fim) {
         'vacinacoes' => [
             'colunas' => ['Processo', 'Vacina', 'Dose', 'Data', 'Origem', 'Profissional'],
             'sql' => "SELECT c.numero_processo AS processo, v.nome AS vacina, vc.numero_dose,
-                             vc.data_administracao, vc.origem,
+                             vc.data_administracao,
+                             CASE WHEN vc.transcrita = TRUE AND vc.validada_em IS NULL
+                                  THEN 'Externa, por validar'
+                                  WHEN vc.origem = 'externa' THEN 'Externa'
+                                  ELSE 'Posto' END AS origem,
                              CASE WHEN vc.origem = 'externa'
                                   THEN COALESCE(NULLIF(vc.administrado_por_nome, ''), 'Não identificado')
                                   ELSE COALESCE(u.nome, 'Não identificado') END AS profissional

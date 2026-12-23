@@ -40,8 +40,22 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
         <?php if (can(perfil_atual(), 'vacinacao.externa') && (int) $crianca['ativo'] === 1 && $crianca['eliminado_em'] === null): ?>
             <a class="botao botao-secundario" href="<?php echo e(url_publica() . 'vacinacao_externa_form.php?crianca_id=' . $crianca['id']); ?>">Registar dose externa</a>
         <?php endif; ?>
+        <?php if (can(perfil_atual(), 'transcricao.registar') && (int) $crianca['ativo'] === 1 && $crianca['eliminado_em'] === null): ?>
+            <a class="botao botao-secundario" href="<?php echo e(url_publica() . 'transcricao_cartao.php?crianca=' . (int) $crianca['id']); ?>">Registar vacinas já administradas</a>
+        <?php endif; ?>
     </div>
 </section>
+
+<?php if (!empty($_GET['oferecer_transcricao']) && can(perfil_atual(), 'transcricao.registar') && (int) $crianca['ativo'] === 1 && $crianca['eliminado_em'] === null): ?>
+    <section class="cartao" aria-labelledby="transcricao-oferta">
+        <h2 id="transcricao-oferta">Tem o cartão de outro centro?</h2>
+        <p>Registe as doses já administradas. A enfermagem irá validá-las contra o cartão físico.</p>
+        <div class="formulario-acoes">
+            <a class="botao" href="<?php echo e(url_publica() . 'transcricao_cartao.php?crianca=' . (int) $crianca['id']); ?>">Registar vacinas já administradas</a>
+            <a class="botao botao-secundario" href="<?php echo e(url_publica() . 'crianca_detalhe.php?id=' . (int) $crianca['id']); ?>">Saltar</a>
+        </div>
+    </section>
+<?php endif; ?>
 
 <?php if ((int) $crianca['ativo'] === 0 || $crianca['eliminado_em'] !== null): ?>
     <div class="mensagem mensagem-aviso" role="alert">Esta criança está eliminada logicamente. O histórico é preservado.</div>

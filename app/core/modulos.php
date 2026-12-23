@@ -90,6 +90,8 @@ function matriz_permissoes() {
         'funcionario.repor_password' => ['administrador'],
         'autopreenchimento.usar' => ['administrador', 'enfermeiro', 'recepcao'],
         'autopreenchimento.gerir' => ['administrador'],
+        'transcricao.registar' => ['recepcao'],
+        'transcricao.validar' => ['enfermeiro'],
     ];
 
     return $matriz;
@@ -176,6 +178,8 @@ function retorno_login_autorizado($retorno, $perfil, $areaGestao = false) {
         'alterar_password.php' => 'painel.ver',
         'criancas.php' => 'crianca.listar',
         'crianca_detalhe.php' => 'crianca.ver',
+        'transcricao_cartao.php' => 'transcricao.registar',
+        'transcricao_validar.php' => 'transcricao.validar',
         'encarregados.php' => 'encarregado.listar',
         'encarregado_form.php' => 'encarregado.criar_editar',
         'atendimento.php' => 'atendimento.listar',

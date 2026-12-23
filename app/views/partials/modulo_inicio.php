@@ -35,6 +35,8 @@ require __DIR__ . '/head.php';
                 <li><?php echo item_menu_modulo('faltosos.php', 'Faltosos', 'phone-call', $menuAtual, 'faltoso.listar'); ?></li>
                 <li><?php echo item_menu_modulo('stock.php', 'Stock', 'package', $menuAtual, 'stock.listar'); ?></li>
                 <li><?php echo item_menu_modulo('relatorios.php', 'Relatórios', 'chart-column', $menuAtual, 'relatorio.sem_vacina'); ?></li>
+                <li><?php echo item_menu_modulo('transcricao_cartao.php', 'Transcrever cartão', 'clipboard-plus', $menuAtual, 'transcricao.registar'); ?></li>
+                <li><?php echo item_menu_modulo('transcricao_validar.php', 'Validar transcrições', 'clipboard-check', $menuAtual, 'transcricao.validar'); ?></li>
             </ul>
         </nav>
     </aside>

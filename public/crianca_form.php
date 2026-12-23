@@ -43,7 +43,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirecionar_modulo('crianca_detalhe.php?id=' . $id, 'sucesso', 'Dados da criança atualizados com auditoria.');
             }
             $nova = criar_crianca($pdo, $dados, (int) $_SESSION['utilizador_id']);
-            redirecionar_modulo('crianca_detalhe.php?id=' . $nova['id'], 'sucesso', 'Criança registada com o processo ' . $nova['numero_processo'] . '.');
+            $destino = 'crianca_detalhe.php?id=' . $nova['id'];
+            if (can(perfil_atual(), 'transcricao.registar')) {
+                $destino .= '&oferecer_transcricao=1';
+            }
+            redirecionar_modulo($destino, 'sucesso', 'Criança registada com o processo ' . $nova['numero_processo'] . '.');
         } catch (Throwable $e) {
             error_log('Erro ao gravar criança: ' . $e->getMessage());
             $erros[] = 'Não foi possível gravar a criança. Tente novamente.';

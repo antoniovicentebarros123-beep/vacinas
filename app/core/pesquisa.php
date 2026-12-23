@@ -73,6 +73,12 @@ function pesquisa_modulos() {
             'colspan' => 7,
             'tipo' => 'tabela',
         ],
+        'transcricoes_pendentes' => [
+            'permissao' => 'transcricao.validar',
+            'renderer' => 'pesquisa_transcricao_pendente_linha.php',
+            'vazio' => 'Não há doses por validar.',
+            'tipo' => 'lista',
+        ],
     ];
 }
 
@@ -408,6 +414,40 @@ function pesquisa_resultado_perfis_demo(PDO $pdo, $termo, array $filtros, $limit
     return ['itens' => $resultado['itens'], 'total' => $resultado['total']];
 }
 
+function pesquisa_resultado_transcricoes_pendentes(PDO $pdo, $termo, $limite) {
+    $parametros = [];
+    $condicao = pesquisa_condicao_texto([
+        ['c.nome', 'nome'],
+        ['c.numero_processo', 'prefixo'],
+    ], $termo, $parametros);
+    $where = "vc.transcrita = TRUE AND vc.validada_em IS NULL
+        AND c.ativo = TRUE AND c.eliminado_em IS NULL
+        AND NOT EXISTS (SELECT 1 FROM vacinacao_anulacoes va WHERE va.vacinacao_id = vc.id)
+        AND {$condicao}";
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(DISTINCT c.id)
+         FROM criancas c
+         INNER JOIN vacinacoes vc ON vc.crianca_id = c.id
+         WHERE {$where}"
+    );
+    $stmt->execute($parametros);
+    $total = (int) $stmt->fetchColumn();
+
+    $parametrosLinhas = $parametros;
+    $parametrosLinhas[] = $limite;
+    $stmt = $pdo->prepare(
+        "SELECT c.id, c.nome, c.numero_processo, COUNT(vc.id) AS doses_pendentes
+         FROM criancas c
+         INNER JOIN vacinacoes vc ON vc.crianca_id = c.id
+         WHERE {$where}
+         GROUP BY c.id, c.nome, c.numero_processo
+         ORDER BY c.nome, c.numero_processo, c.id
+         LIMIT ?"
+    );
+    $stmt->execute($parametrosLinhas);
+    return ['itens' => $stmt->fetchAll(), 'total' => $total];
+}
+
 function pesquisa_resultado_atendimentos_dia(PDO $pdo, $termo, $limite) {
     $parametros = [date('Y-m-d')];
     $condicao = '1 = 1';
@@ -474,6 +514,9 @@ function pesquisa_executar(PDO $pdo, $modulo, $termo, $limite = 50, array $filtr
     if ($modulo === 'perfis_demo') {
         return pesquisa_resultado_perfis_demo($pdo, $termo, $filtros, $limite);
     }
+    if ($modulo === 'transcricoes_pendentes') {
+        return pesquisa_resultado_transcricoes_pendentes($pdo, $termo, $limite);
+    }
     throw new InvalidArgumentException('Módulo de pesquisa inválido.');
 }
 
@@ -519,6 +562,8 @@ function pesquisa_renderizar_linhas($modulo, array $itens, $mensagemVazia, array
             $faltoso = $item;
         } elseif ($modulo === 'perfis_demo') {
             $perfilDemo = $item;
+        } elseif ($modulo === 'transcricoes_pendentes') {
+            $transcricaoPendente = $item;
         } else {
             $funcionario = $item;
         }

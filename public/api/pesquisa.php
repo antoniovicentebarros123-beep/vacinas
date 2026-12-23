@@ -61,7 +61,7 @@ if (!is_string($termo)) {
     pesquisa_responder_erro(400, 'Indique um termo de pesquisa válido.');
 }
 $termo = trim($termo);
-$termoVazioPermitido = in_array($modulo, ['stock', 'faltosos', 'perfis_demo'], true) && $termo === '';
+$termoVazioPermitido = in_array($modulo, ['stock', 'faltosos', 'perfis_demo', 'transcricoes_pendentes'], true) && $termo === '';
 if (!$termoVazioPermitido && !pesquisa_exigir_termo($termo)) {
     pesquisa_responder_erro(400, 'Indique pelo menos dois caracteres ou um número de processo.');
 }

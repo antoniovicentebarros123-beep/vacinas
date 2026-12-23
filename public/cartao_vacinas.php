@@ -153,11 +153,11 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
                 <tbody>
                     <?php foreach ($historicoValido as $registo): ?>
                         <tr>
-                            <td><?php echo e(data_pt_simples($registo['data_administracao'])); ?></td>
+                            <td><?php echo e(!empty($registo['data_desconhecida']) ? 'Data desconhecida' : data_pt_simples($registo['data_administracao'])); ?></td>
                             <td><?php echo e($registo['vacina_nome']); ?></td>
                             <td><?php echo e($registo['numero_dose']); ?></td>
                             <td>Registada</td>
-                            <td><?php echo $registo['origem'] === 'externa' ? 'Externa' : 'Posto'; ?></td>
+                            <td><?php echo $registo['origem'] === 'externa' ? 'Externa' : 'Posto'; ?><?php if (!empty($registo['transcrita']) && $registo['validada_em'] === null): ?> · Por validar<?php endif; ?></td>
                             <td><?php echo e($registo['origem'] === 'externa' ? 'Não aplicável' : ($registo['numero_lote'] ?: '—')); ?></td>
                             <td><?php echo e($registo['origem'] === 'externa' ? ($registo['administrado_por_nome'] ?: 'Não identificado') : ($registo['administrado_por'] ?: 'Não identificado')); ?></td>
                         </tr>
