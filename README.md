@@ -1,8 +1,9 @@
 # Controlo de Vacinação Infantil (PHP + XAMPP)
 
-Sistema de gestão de vacinação para postos médicos em Angola, desenvolvido com PHP 8.0, MariaDB e frontend em HTML/CSS/JS puros.
+Sistema de gestão de vacinação para o Centro Médico Maria de Fátima, desenvolvido com PHP 8.0, MariaDB e frontend em HTML/CSS/JS puros.
 
-**Estado: Fase 1b** (login real com password_hash/password_verify, sessão segura, bloqueio após 5 tentativas).
+**Estado: sistema funcional em desenvolvimento local**, com autenticação, gestão de crianças e encarregados,
+vacinação, stock, faltosos, relatórios, gestão de utilizadores e transcrição de vacinas externas.
 
 ## Requisitos
 - XAMPP com PHP 8.0+
@@ -36,6 +37,12 @@ Este sistema de .htaccess é **exclusivo para desenvolvimento local**. Em produ�
 
 ### Backend PHP
 - `app/core/helpers.php` - Funções auxiliares (configuração, formatação de datas, URL base)
+- `app/core/modulos.php` - Permissões, sessões, auditoria e componentes comuns
+- `app/core/criancas.php` - Cadastro e validação de crianças e encarregados
+- `app/core/vacinacao.php` / `transcricao.php` - Vacinações, anulamentos e transcrição de cartões externos
+- `app/core/stock.php` / `faltosos.php` - Stock e cálculo indicativo do calendário
+- `app/core/relatorios.php` / `relatorio_geral.php` - Relatórios e exportação
+- `app/core/autopreenchimento.php` - Catálogo isolado de perfis fictícios para demonstração
 - `app/views/partials/` - Templates reutilizáveis (head.php, foot.php)
 - `config/config.local.php` - Configuração do nome do posto e modo de pré-visualização
 
@@ -53,11 +60,14 @@ Este sistema de .htaccess é **exclusivo para desenvolvimento local**. Em produ�
   - `ui/dom.js` - Criação de elementos segura contra XSS
   - `ui/login.js` e `ui/painel.js` - Interface original do sistema
   - `app.js` - Arranque da aplicação (adaptado para pré-visualização)
+  - `pesquisa-dinamica.js`, `autopreenchimento.js`, `sessao.js`, `fila.js` e outros módulos
+    específicos de cada funcionalidade
 - `public/shared/` - Regras compartilhadas (validações, perfis)
 
 ### Banco de dados
-- `database/schema.sql` - Estrutura das tabelas: crianças, utilizadores e segurança
+- `database/schema.sql` - Estrutura base das tabelas
 - `database/seeds/` - Dados de exemplo e calendário vacinal
+- `database/migrations/` - Migrações idempotentes e não destrutivas
 - `bin/criar_admin.php` - Script para criar conta administradora inicial
 
 ### Recursos estáticos
@@ -76,6 +86,13 @@ Este sistema de .htaccess é **exclusivo para desenvolvimento local**. Em produ�
 - ✅ Lista de faltosos agregada por criança, com filtros combináveis e pesquisa dinâmica
 - ✅ Relatório geral reservado à administração, com impressão e exportação CSV por período
 - ✅ Preparação manual de avisos WhatsApp para faltosos, com registo auditável e sem dados clínicos
+- ✅ Cadastro, edição e consulta de crianças e encarregados
+- ✅ Vacinação no posto, vacinação externa, anulação e histórico auditado
+- ✅ Gestão de lotes, movimentos e saldo calculado
+- ✅ Transcrição de vacinas de cartão externo, por validar pela enfermagem
+- ✅ Preenchimento automático a partir do catálogo isolado de perfis fictícios
+- ✅ Gestão de utilizadores, reativação, desativação e reposição de palavra-passe
+- ✅ Pesquisa dinâmica, fila de atendimento e relatórios por perfil
 
 ### Avisos WhatsApp
 O sistema regista o contacto antes de abrir o WhatsApp e prepara uma mensagem manual
@@ -97,17 +114,28 @@ uma fase 2, sujeita a análise de consentimento, privacidade e custos.
 - Bloqueio temporário após 5 tentativas de login falhadas
 - Registo de tentativas de login para auditoria
 
-## Próximas fases
-- **Fase 2**: Crianças - Cadastro e gestão de crianças
-- **Fase 3**: Vacinação - Registro de vacinações
-- **Fase 4**: Faltosos e Stock - Contactos e gestão de lotes
-- **Fase 6**: Relatórios - Dashboard e exportação de dados
-- **Fase 7**: Administração - Utilizadores e configurações
+## Testes
 
-## Limites conhecidos desta fase
-- Interface baseada em placeholders (dados fictícios)
-- Sistema de persistência ainda não implementado
-- Falta implementação das funcionalidades de gestão de crianças, vacinações, etc.
+Os testes são executados em linha de comandos e usam contas com prefixo exclusivo
+`teste.auto.*`. Cada suite cria e limpa apenas os registos que criou; não reativa,
+desativa ou altera hashes de contas `demo.*` ou `admin.rangel`.
+
+```powershell
+& "C:\xampp\php\php.exe" tests\verificar_faseI.php
+& "C:\xampp\php\php.exe" tests\verificar_pesquisa.php
+node tests\verificar_pesquisa_cliente.js
+```
+
+As suites PHP principais estão em `tests/verificar_*.php`; os testes de cliente estão
+em `tests/verificar_*_cliente.js`. A Fase I mantém 762 verificações e pode ser
+executada consecutivamente sem deixar resíduos.
+
+## Limites conhecidos
+- Ambiente previsto para desenvolvimento local com XAMPP.
+- O catálogo de demonstração contém apenas dados fictícios e não consulta
+  crianças ou encarregados reais.
+- A transcrição externa não altera stock.
+- A integração automática com WhatsApp permanece fora do âmbito.
 
 ## Estrutura de arquivos
 ```
@@ -122,8 +150,9 @@ vacinas/
 │   └── painel.php         # Painel principal
 ├── app/                   # Código backend PHP
 │   └── core/             # Lógica central
-├── database/             # Esquema e dados de exemplo
+├── database/             # Esquema, seeds e migrações
 ├── config/               # Configurações locais
 ├── tests/               # Scripts de verificação
+├── bin/                  # Scripts CLI seguros
 └── arquivo_cloudflare/   # Versão original em Cloudflare
 ```
