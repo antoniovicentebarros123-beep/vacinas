@@ -259,18 +259,25 @@ function autopreenchimento_gerador_listas() {
                 'Afonso','Amândio','António','Bento','Bila','Bruno','Carlos','Celso','Damião','Domingos',
                 'Eduardo','Fernando','Gerson','Hélder','Isaac','João','José','Kiala','Lourenço','Manuel',
                 'Mário','Miguel','Nuno','Paulo','Pedro','Rafael','Rui','Samuel','Tomás','Vítor',
+                'Adriano','Albino','Armando','Bernardo','David','Elias','Filipe','Gaspar','Henrique','Joaquim',
+                'Leonel','Martinho','Nélson','Orlando','Ricardo','Salvador','Tiago','Ulisses','Valdemar','Zé',
             ],
             'F' => [
                 'Adélia','Alice','Amélia','Ana','Bela','Carla','Celina','Dália','Elisa','Ema',
                 'Fátima','Graça','Helena','Inês','Isabel','Joana','Lina','Luísa','Maria','Marta',
                 'Nádia','Neuza','Paula','Rosa','Sara','Teresa','Vera','Vitória','Zélia','Zita',
+                'Aurora','Beatriz','Brígida','Clara','Cristina','Diana','Edna','Fernanda','Gabriela','Hortência',
+                'Júlia','Lídia','Mariana','Natalia','Olga','Patrícia','Renata','Sónia','Tatiana','Yara',
             ],
         ],
         'apelidos' => [
             'Kiala','Muxima','Sango','Nzuzi','Kandimba','Mavinga','Lussati','Kapenda','Tchissola','Malamba',
             'Ngongo','Quissanga','Samba','Tavares','Vieira','Domingos','Chimuco','Cambinda','Catumbela','Cazenga',
             'Dala','Ekuikui','Furtado','Ginga','Henda','Jamba','Luanda','Massango','Nhanga','Zinga',
+            'Bungu','Cangolo','Chitunda','Lemba','Nambundi','Kanguza','Pambala','Quibala','Sambo','Tanda',
+            'Uamba','Vemba','Xilunda','Yemba','Zau','Chivukuvuku','Kafuxi','Kilamba','Mucumbi',
         ],
+        'particulas' => ['da','de','dos'],
     ];
 }
 
@@ -279,12 +286,52 @@ function autopreenchimento_gerador_chave_nome($nome) {
     return function_exists('mb_strtolower') ? mb_strtolower($nome, 'UTF-8') : strtolower($nome);
 }
 
-function autopreenchimento_gerador_nome_disponivel($sexo, $sobrenome, array $nomes, array &$usados) {
-    $disponiveis = $nomes[$sexo] ?? [];
-    $ordem = array_keys($disponiveis);
-    shuffle($ordem);
-    foreach ($ordem as $indice) {
-        $nome = $disponiveis[$indice] . ' ' . $sobrenome;
+function autopreenchimento_gerador_nome_disponivel($sexo, array $listas, array &$usados, $sobrenomePrincipal = null) {
+    $nomes = $listas['nomes'][$sexo] ?? [];
+    $apelidos = $listas['apelidos'] ?? [];
+    $particulas = $listas['particulas'] ?? [];
+    if (!$nomes || !$apelidos) return null;
+    $sobrenomePrincipal = is_string($sobrenomePrincipal) && $sobrenomePrincipal !== ''
+        ? $sobrenomePrincipal
+        : null;
+
+    for ($tentativa = 0; $tentativa < 50; $tentativa++) {
+        $nomesEscolhidos = $nomes;
+        shuffle($nomesEscolhidos);
+        $quantidadeNomes = random_int(1, 2);
+        $primeiros = array_slice($nomesEscolhidos, 0, $quantidadeNomes);
+        $apelidosEscolhidos = $apelidos;
+        shuffle($apelidosEscolhidos);
+        $quantidadeApelidos = random_int(1, 3);
+        $apelidosGerados = array_slice($apelidosEscolhidos, 0, $quantidadeApelidos);
+        if ($sobrenomePrincipal !== null) {
+            $apelidosGerados = array_values(array_filter($apelidosGerados, function ($apelido) use ($sobrenomePrincipal) {
+                return $apelido !== $sobrenomePrincipal;
+            }));
+            array_pop($apelidosGerados);
+            $apelidosGerados[] = $sobrenomePrincipal;
+        }
+        $particula = $particulas && random_int(0, 1) === 1
+            ? $particulas[random_int(0, count($particulas) - 1)]
+            : null;
+        $palavras = count($primeiros) + count($apelidosGerados) + ($particula !== null ? 1 : 0);
+        if ($palavras > 5 && count($apelidosGerados) > 1) {
+            $apelidosGerados = array_slice($apelidosGerados, 0, 2);
+            $palavras = count($primeiros) + count($apelidosGerados) + ($particula !== null ? 1 : 0);
+        }
+        if ($palavras < 3) {
+            $apelidoExtra = $apelidos[random_int(0, count($apelidos) - 1)];
+            if (!in_array($apelidoExtra, $apelidosGerados, true)) {
+                $apelidosGerados[] = $apelidoExtra;
+            }
+            $palavras = count($primeiros) + count($apelidosGerados) + ($particula !== null ? 1 : 0);
+        }
+        if ($palavras < 3 || $palavras > 5) continue;
+
+        $partes = $primeiros;
+        if ($particula !== null) $partes[] = $particula;
+        $partes = array_merge($partes, $apelidosGerados);
+        $nome = implode(' ', $partes);
         $chave = autopreenchimento_gerador_chave_nome($nome);
         if (!isset($usados[$chave])) {
             $usados[$chave] = true;
@@ -345,6 +392,7 @@ function autopreenchimento_gerar(PDO $pdo, $familias, $criancasPorFamilia, $some
     if (!$somenteEncarregados && ($criancasPorFamilia < 1 || $criancasPorFamilia > 3)) {
         throw new InvalidArgumentException('Indique entre 1 e 3 crianças por família.');
     }
+
     if ($somenteEncarregados) $criancasPorFamilia = 0;
     if ($familias * (1 + $criancasPorFamilia) > 50) {
         throw new InvalidArgumentException('Uma operação pode criar no máximo 50 perfis.');
@@ -379,43 +427,29 @@ function autopreenchimento_gerar(PDO $pdo, $familias, $criancasPorFamilia, $some
             $todosFemininos = $sexosCriancas && count(array_filter($sexosCriancas, function ($sexo) { return $sexo === 'F'; })) === count($sexosCriancas);
             $parentesco = $todosMasculinos ? 'Pai' : ($todosFemininos ? 'Mãe' : 'Responsável');
             $sexoEncarregado = $parentesco === 'Pai' ? 'M' : ($parentesco === 'Mãe' ? 'F' : (random_int(0, 1) ? 'M' : 'F'));
-            $apelidos = $listas['apelidos'];
-            shuffle($apelidos);
-            $nomeEncarregado = null;
-            $nomesCriancas = [];
-            $usadosTemporarios = $usados;
-            foreach ($apelidos as $apelido) {
-                $usadosTemporarios = $usados;
-                $nomeEncarregado = autopreenchimento_gerador_nome_disponivel(
-                    $sexoEncarregado,
-                    $apelido,
-                    $listas['nomes'],
-                    $usadosTemporarios
-                );
-                if ($nomeEncarregado === null) continue;
-                $nomesCriancas = [];
-                $completo = true;
-                foreach ($sexosCriancas as $sexoCrianca) {
-                    $nomeCrianca = autopreenchimento_gerador_nome_disponivel(
-                        $sexoCrianca,
-                        $apelido,
-                        $listas['nomes'],
-                        $usadosTemporarios
-                    );
-                    if ($nomeCrianca === null) {
-                        $completo = false;
-                        break;
-                    }
-                    $nomesCriancas[] = $nomeCrianca;
-                }
-                if ($completo) {
-                    break;
-                }
-            }
-            if ($nomeEncarregado === null || (!$somenteEncarregados && count($nomesCriancas) !== count($sexosCriancas))) {
+            $nomeEncarregado = autopreenchimento_gerador_nome_disponivel(
+                $sexoEncarregado,
+                $listas,
+                $usados
+            );
+            if ($nomeEncarregado === null) {
                 throw new RuntimeException('Não há combinações suficientes de nomes fictícios para concluir o lote.');
             }
-            $usados = $usadosTemporarios;
+            $partesEncarregado = preg_split('/\s+/u', $nomeEncarregado, -1, PREG_SPLIT_NO_EMPTY);
+            $sobrenomePrincipal = (string) end($partesEncarregado);
+            $nomesCriancas = [];
+            foreach ($sexosCriancas as $sexoCrianca) {
+                $nomeCrianca = autopreenchimento_gerador_nome_disponivel(
+                    $sexoCrianca,
+                    $listas,
+                    $usados,
+                    $sobrenomePrincipal
+                );
+                if ($nomeCrianca === null) {
+                    throw new RuntimeException('Não há combinações suficientes de nomes fictícios para concluir o lote.');
+                }
+                $nomesCriancas[] = $nomeCrianca;
+            }
             $bairro = $bairros ? $bairros[random_int(0, count($bairros) - 1)] : '';
             $dadosEncarregado = [
                 'tipo' => 'encarregado',
@@ -464,6 +498,44 @@ function autopreenchimento_gerar(PDO $pdo, $familias, $criancasPorFamilia, $some
         return $contagens;
     } catch (Throwable $erro) {
         if ($propriaTransacao && $pdo->inTransaction()) $pdo->rollBack();
+        throw $erro;
+    }
+}
+
+function autopreenchimento_eliminar_gerados(PDO $pdo, $utilizadorId) {
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare(
+            "SELECT tipo FROM perfis_demo
+             WHERE origem = 'gerado' AND eliminado_em IS NULL
+             FOR UPDATE"
+        );
+        $stmt->execute();
+        $contagens = ['encarregados' => 0, 'criancas' => 0, 'perfis' => 0];
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $tipo) {
+            $contagens[$tipo === 'encarregado' ? 'encarregados' : 'criancas']++;
+            $contagens['perfis']++;
+        }
+        $stmt = $pdo->prepare(
+            "UPDATE perfis_demo
+             SET ativo = 0, eliminado_em = NOW()
+             WHERE origem = 'gerado' AND eliminado_em IS NULL"
+        );
+        $stmt->execute();
+        registrar_auditoria(
+            $pdo,
+            'perfis_demo',
+            0,
+            'eliminar_gerados',
+            'lote',
+            null,
+            json_encode($contagens, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            $utilizadorId
+        );
+        $pdo->commit();
+        return $contagens;
+    } catch (Throwable $erro) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
         throw $erro;
     }
 }

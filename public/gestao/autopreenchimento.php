@@ -121,6 +121,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     . $resultadoGeracao['encarregados'] . ' encarregados e '
                     . $resultadoGeracao['criancas'] . ' crianças.'
             );
+        } elseif ($accao === 'eliminar_gerados') {
+            $resultadoEliminacao = autopreenchimento_eliminar_gerados($pdo, $utilizadorId);
+            redirecionar_gestao(
+                'autopreenchimento.php',
+                'sucesso',
+                'Eliminados ' . $resultadoEliminacao['perfis'] . ' perfis gerados.'
+            );
         } elseif ($accao === 'prever_importacao') {
             $resultadoCsv = autopreenchimento_ler_csv($_FILES['csv'] ?? [], $pdo);
             $relatorioImportacao = $resultadoCsv['erros'];
@@ -269,6 +276,10 @@ require __DIR__ . '/../../app/views/partials/gestao_inicio.php';
         <div class="campo"><label for="criancas_por_familia">Crianças por família (1 a 3)</label><input type="number" id="criancas_por_familia" name="criancas_por_familia" min="1" max="3" value="2" required></div>
         <div class="campo campo-checkbox"><label for="so_encarregados"><input type="checkbox" id="so_encarregados" name="so_encarregados" value="1"> Gerar só encarregados</label></div>
         <button class="botao botao-secundario" type="submit">Gerar famílias</button>
+    </form>
+    <form method="post" action="<?php echo e(url_gestao() . 'autopreenchimento.php'); ?>" data-confirm="Todos os perfis com origem «gerado» serão eliminados logicamente." data-confirm-titulo="Eliminar perfis gerados" data-confirm-botao="Eliminar gerados" data-confirm-perigo>
+        <?php echo csrf_field(); ?><input type="hidden" name="accao" value="eliminar_gerados">
+        <button class="botao botao-perigo" type="submit">Eliminar perfis gerados</button>
     </form>
 </section>
 

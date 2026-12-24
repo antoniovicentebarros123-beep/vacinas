@@ -235,8 +235,14 @@ async function exercise(type, semEncarregado = false) {
         gestao.includes('name="familias"')
             && gestao.includes('name="criancas_por_familia"')
             && gestao.includes('name="so_encarregados"')
-            && gestao.includes('name="encarregado_perfil_id"'),
+            && gestao.includes('name="encarregado_perfil_id"')
+            && gestao.includes('name="accao" value="eliminar_gerados"')
+            && gestao.includes('data-confirm-titulo="Eliminar perfis gerados"'),
         'gestão: gerador de famílias e seleccionável de encarregado estão no markup'
+    );
+    verify(
+        !/\b(?:alert|confirm|prompt)\s*\(/.test(gestao),
+        'gestão: o gerador não usa alertas nativas'
     );
     verify(
         linhaPerfil.includes('Sem encarregado')
