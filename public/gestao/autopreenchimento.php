@@ -98,10 +98,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             autopreenchimento_alterar_flag($pdo, $ativo, $utilizadorId);
             redirecionar_gestao('autopreenchimento.php', 'sucesso', $ativo ? 'Modo de demonstração activado.' : 'Modo de demonstração desactivado.');
         } elseif ($accao === 'gerar') {
-            $quantidade = filter_var($_POST['quantidade'] ?? null, FILTER_VALIDATE_INT);
-            if ($quantidade === false || $quantidade < 1 || $quantidade > 50) throw new InvalidArgumentException('Indique uma quantidade entre 1 e 50.');
-            $totalGerado = autopreenchimento_gerar($pdo, $quantidade, $utilizadorId);
-            redirecionar_gestao('autopreenchimento.php', 'sucesso', $totalGerado . ' perfil(is) fictício(s) gerado(s) e auditado(s).');
+            $familias = filter_var($_POST['familias'] ?? null, FILTER_VALIDATE_INT);
+            $criancasPorFamilia = filter_var($_POST['criancas_por_familia'] ?? null, FILTER_VALIDATE_INT);
+            $somenteEncarregados = ($_POST['so_encarregados'] ?? '') === '1';
+            if ($familias === false || $familias < 1 || $familias > 25) {
+                throw new InvalidArgumentException('Indique entre 1 e 25 famílias.');
+            }
+            if (!$somenteEncarregados && ($criancasPorFamilia === false || $criancasPorFamilia < 1 || $criancasPorFamilia > 3)) {
+                throw new InvalidArgumentException('Indique entre 1 e 3 crianças por família.');
+            }
+            $resultadoGeracao = autopreenchimento_gerar(
+                $pdo,
+                $familias,
+                $somenteEncarregados ? 0 : $criancasPorFamilia,
+                $somenteEncarregados,
+                $utilizadorId
+            );
+            redirecionar_gestao(
+                'autopreenchimento.php',
+                'sucesso',
+                'Criadas ' . $resultadoGeracao['familias'] . ' famílias: '
+                    . $resultadoGeracao['encarregados'] . ' encarregados e '
+                    . $resultadoGeracao['criancas'] . ' crianças.'
+            );
         } elseif ($accao === 'prever_importacao') {
             $resultadoCsv = autopreenchimento_ler_csv($_FILES['csv'] ?? [], $pdo);
             $relatorioImportacao = $resultadoCsv['erros'];
@@ -244,10 +263,12 @@ require __DIR__ . '/../../app/views/partials/gestao_inicio.php';
 
 <section class="cartao">
     <h2>Gerador de perfis fictícios</h2>
-    <form method="post" action="<?php echo e(url_gestao() . 'autopreenchimento.php'); ?>" data-confirm="Serão criados perfis fictícios associados a encarregados do catálogo." data-confirm-titulo="Gerar perfis" data-confirm-botao="Gerar">
+    <form method="post" action="<?php echo e(url_gestao() . 'autopreenchimento.php'); ?>" data-confirm="Serão criadas famílias fictícias, com encarregados e crianças associadas." data-confirm-titulo="Gerar famílias" data-confirm-botao="Gerar">
         <?php echo csrf_field(); ?><input type="hidden" name="accao" value="gerar">
-        <div class="campo"><label for="quantidade">Quantidade (1 a 50)</label><input type="number" id="quantidade" name="quantidade" min="1" max="50" value="10" required></div>
-        <button class="botao botao-secundario" type="submit">Gerar perfis</button>
+        <div class="campo"><label for="familias">Número de famílias (1 a 25)</label><input type="number" id="familias" name="familias" min="1" max="25" value="5" required></div>
+        <div class="campo"><label for="criancas_por_familia">Crianças por família (1 a 3)</label><input type="number" id="criancas_por_familia" name="criancas_por_familia" min="1" max="3" value="2" required></div>
+        <div class="campo campo-checkbox"><label for="so_encarregados"><input type="checkbox" id="so_encarregados" name="so_encarregados" value="1"> Gerar só encarregados</label></div>
+        <button class="botao botao-secundario" type="submit">Gerar famílias</button>
     </form>
 </section>
 

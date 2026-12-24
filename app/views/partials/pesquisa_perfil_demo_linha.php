@@ -3,7 +3,7 @@
     <td><?php echo e($perfilDemo['tipo']); ?></td>
     <td><?php echo e($perfilDemo['origem']); ?></td>
     <td><?php echo (int) $perfilDemo['ativo'] === 1 && $perfilDemo['eliminado_em'] === null ? 'Activo' : 'Eliminado'; ?></td>
-    <td><?php echo e($perfilDemo['encarregado_nome'] ?? '—'); ?></td>
+    <td><?php if ($perfilDemo['tipo'] === 'crianca' && empty($perfilDemo['encarregado_nome'])): ?>Sem encarregado<?php else: ?><?php echo e($perfilDemo['encarregado_nome'] ?? '—'); ?><?php endif; ?></td>
     <td><?php echo e($perfilDemo['atualizado_em']); ?></td>
     <td class="acoes">
         <a class="botao botao-secundario botao-pequeno" href="<?php echo e(url_publica() . 'gestao/autopreenchimento.php?editar=' . (int) $perfilDemo['id']); ?>">Editar</a>

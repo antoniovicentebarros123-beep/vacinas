@@ -252,27 +252,220 @@ function autopreenchimento_alterar_flag(PDO $pdo, $ativo, $utilizadorId) {
     }
 }
 
-function autopreenchimento_gerar(PDO $pdo, $quantidade, $utilizadorId) {
-    $nomes = ['Adão','Bela','César','Dália','Ema','Filipe','Graça','Hélder','Íris','João','Lina','Mário','Nádia','Óscar','Paula','Rui','Sara','Tomás','Vera','Zeca'];
-    $sobrenomes = ['Kiala','Muxima','Sango','Nzuzi','Kandimba','Mavinga','Lussati','Kapenda','Tchissola','Malamba'];
-    $stmt = $pdo->prepare("SELECT id FROM perfis_demo WHERE tipo='encarregado' AND ativo=1 AND eliminado_em IS NULL ORDER BY id");
-    $stmt->execute();
-    $encarregados = $stmt->fetchAll(PDO::FETCH_COLUMN);
-    if (!$encarregados) throw new RuntimeException('Crie primeiro pelo menos um perfil de encarregado.');
-    $criados = 0;
-    for ($i = 0; $i < $quantidade; $i++) {
-        $nome = $nomes[random_int(0, count($nomes) - 1)] . ' ' . $sobrenomes[random_int(0, count($sobrenomes) - 1)] . ' ' . strtoupper(bin2hex(random_bytes(2)));
-        $nascimento = date('Y-m-d', strtotime('-' . random_int(0, 6) . ' years -' . random_int(0, 364) . ' days'));
-        $dados = [
-            'tipo' => 'crianca', 'nome' => $nome, 'data_nascimento' => $nascimento,
-            'sexo' => random_int(0, 1) ? 'M' : 'F',
-            'encarregado_perfil_id' => (int) $encarregados[array_rand($encarregados)],
-            'origem' => 'gerado',
-        ];
-        autopreenchimento_guardar($pdo, $dados, 0, $utilizadorId);
-        $criados++;
+function autopreenchimento_gerador_listas() {
+    return [
+        'nomes' => [
+            'M' => [
+                'Afonso','Amândio','António','Bento','Bila','Bruno','Carlos','Celso','Damião','Domingos',
+                'Eduardo','Fernando','Gerson','Hélder','Isaac','João','José','Kiala','Lourenço','Manuel',
+                'Mário','Miguel','Nuno','Paulo','Pedro','Rafael','Rui','Samuel','Tomás','Vítor',
+            ],
+            'F' => [
+                'Adélia','Alice','Amélia','Ana','Bela','Carla','Celina','Dália','Elisa','Ema',
+                'Fátima','Graça','Helena','Inês','Isabel','Joana','Lina','Luísa','Maria','Marta',
+                'Nádia','Neuza','Paula','Rosa','Sara','Teresa','Vera','Vitória','Zélia','Zita',
+            ],
+        ],
+        'apelidos' => [
+            'Kiala','Muxima','Sango','Nzuzi','Kandimba','Mavinga','Lussati','Kapenda','Tchissola','Malamba',
+            'Ngongo','Quissanga','Samba','Tavares','Vieira','Domingos','Chimuco','Cambinda','Catumbela','Cazenga',
+            'Dala','Ekuikui','Furtado','Ginga','Henda','Jamba','Luanda','Massango','Nhanga','Zinga',
+        ],
+    ];
+}
+
+function autopreenchimento_gerador_chave_nome($nome) {
+    $nome = trim((string) $nome);
+    return function_exists('mb_strtolower') ? mb_strtolower($nome, 'UTF-8') : strtolower($nome);
+}
+
+function autopreenchimento_gerador_nome_disponivel($sexo, $sobrenome, array $nomes, array &$usados) {
+    $disponiveis = $nomes[$sexo] ?? [];
+    $ordem = array_keys($disponiveis);
+    shuffle($ordem);
+    foreach ($ordem as $indice) {
+        $nome = $disponiveis[$indice] . ' ' . $sobrenome;
+        $chave = autopreenchimento_gerador_chave_nome($nome);
+        if (!isset($usados[$chave])) {
+            $usados[$chave] = true;
+            return $nome;
+        }
     }
-    return $criados;
+    return null;
+}
+
+function autopreenchimento_gerador_telefone($alternativo = false) {
+    $numero = '9' . str_pad((string) random_int(10, 99), 2, '0', STR_PAD_LEFT)
+        . '000' . ($alternativo ? '1' : '0')
+        . str_pad((string) random_int(10, 99), 2, '0', STR_PAD_LEFT);
+    return $numero;
+}
+
+function autopreenchimento_gerador_data_nascimento() {
+    $meses = random_int(0, 24);
+    $data = new DateTimeImmutable('today');
+    $data = $data->modify('-' . $meses . ' months');
+    if ($meses < 24) {
+        $data = $data->modify('-' . random_int(0, 27) . ' days');
+    }
+    return $data->format('Y-m-d');
+}
+
+function autopreenchimento_gerador_inserir(PDO $pdo, array $dados, $utilizadorId) {
+    $validacao = autopreenchimento_validar($dados);
+    if ($validacao['erros']) throw new RuntimeException(implode(' ', $validacao['erros']));
+    $dados = $validacao['dados'];
+    $stmt = $pdo->prepare(
+        'INSERT INTO perfis_demo
+         (tipo,nome,data_nascimento,sexo,encarregado_perfil_id,parentesco,telefone,telefone_alt,morada,bairro_nome,origem,ativo,criado_por)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,1,?)'
+    );
+    $stmt->execute([
+        $dados['tipo'],
+        $dados['nome'],
+        $dados['tipo'] === 'crianca' ? $dados['data_nascimento'] : null,
+        $dados['tipo'] === 'crianca' ? $dados['sexo'] : null,
+        $dados['tipo'] === 'crianca' ? $dados['encarregado_perfil_id'] : null,
+        $dados['tipo'] === 'encarregado' ? $dados['parentesco'] : null,
+        $dados['tipo'] === 'encarregado' ? $dados['telefone'] : null,
+        $dados['tipo'] === 'encarregado' && $dados['telefone_alt'] !== '' ? $dados['telefone_alt'] : null,
+        $dados['tipo'] === 'encarregado' && $dados['morada'] !== '' ? $dados['morada'] : null,
+        $dados['tipo'] === 'encarregado' && $dados['bairro_nome'] !== '' ? $dados['bairro_nome'] : null,
+        $dados['origem'],
+        (int) $utilizadorId,
+    ]);
+    return (int) $pdo->lastInsertId();
+}
+
+function autopreenchimento_gerar(PDO $pdo, $familias, $criancasPorFamilia, $somenteEncarregados, $utilizadorId) {
+    $familias = (int) $familias;
+    $criancasPorFamilia = (int) $criancasPorFamilia;
+    $somenteEncarregados = (bool) $somenteEncarregados;
+    if ($familias < 1 || $familias > 25) throw new InvalidArgumentException('Indique entre 1 e 25 famílias.');
+    if (!$somenteEncarregados && ($criancasPorFamilia < 1 || $criancasPorFamilia > 3)) {
+        throw new InvalidArgumentException('Indique entre 1 e 3 crianças por família.');
+    }
+    if ($somenteEncarregados) $criancasPorFamilia = 0;
+    if ($familias * (1 + $criancasPorFamilia) > 50) {
+        throw new InvalidArgumentException('Uma operação pode criar no máximo 50 perfis.');
+    }
+
+    $listas = autopreenchimento_gerador_listas();
+    $stmt = $pdo->prepare("SELECT nome FROM perfis_demo");
+    $stmt->execute();
+    $usados = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $nomeExistente) {
+        $usados[autopreenchimento_gerador_chave_nome($nomeExistente)] = true;
+    }
+    $stmt = $pdo->prepare(
+        'SELECT nome FROM bairros WHERE ativo = 1 AND eliminado_em IS NULL ORDER BY nome'
+    );
+    $stmt->execute();
+    $bairros = $stmt->fetchAll(PDO::FETCH_COLUMN);
+    $propriaTransacao = !$pdo->inTransaction();
+    if ($propriaTransacao) $pdo->beginTransaction();
+    try {
+        $ids = [];
+        $quantidadeEncarregados = 0;
+        $quantidadeCriancas = 0;
+        for ($indiceFamilia = 0; $indiceFamilia < $familias; $indiceFamilia++) {
+            $sexosCriancas = [];
+            if (!$somenteEncarregados) {
+                for ($indiceCrianca = 0; $indiceCrianca < $criancasPorFamilia; $indiceCrianca++) {
+                    $sexosCriancas[] = random_int(0, 1) ? 'M' : 'F';
+                }
+            }
+            $todosMasculinos = $sexosCriancas && count(array_filter($sexosCriancas, function ($sexo) { return $sexo === 'M'; })) === count($sexosCriancas);
+            $todosFemininos = $sexosCriancas && count(array_filter($sexosCriancas, function ($sexo) { return $sexo === 'F'; })) === count($sexosCriancas);
+            $parentesco = $todosMasculinos ? 'Pai' : ($todosFemininos ? 'Mãe' : 'Responsável');
+            $sexoEncarregado = $parentesco === 'Pai' ? 'M' : ($parentesco === 'Mãe' ? 'F' : (random_int(0, 1) ? 'M' : 'F'));
+            $apelidos = $listas['apelidos'];
+            shuffle($apelidos);
+            $nomeEncarregado = null;
+            $nomesCriancas = [];
+            $usadosTemporarios = $usados;
+            foreach ($apelidos as $apelido) {
+                $usadosTemporarios = $usados;
+                $nomeEncarregado = autopreenchimento_gerador_nome_disponivel(
+                    $sexoEncarregado,
+                    $apelido,
+                    $listas['nomes'],
+                    $usadosTemporarios
+                );
+                if ($nomeEncarregado === null) continue;
+                $nomesCriancas = [];
+                $completo = true;
+                foreach ($sexosCriancas as $sexoCrianca) {
+                    $nomeCrianca = autopreenchimento_gerador_nome_disponivel(
+                        $sexoCrianca,
+                        $apelido,
+                        $listas['nomes'],
+                        $usadosTemporarios
+                    );
+                    if ($nomeCrianca === null) {
+                        $completo = false;
+                        break;
+                    }
+                    $nomesCriancas[] = $nomeCrianca;
+                }
+                if ($completo) {
+                    break;
+                }
+            }
+            if ($nomeEncarregado === null || (!$somenteEncarregados && count($nomesCriancas) !== count($sexosCriancas))) {
+                throw new RuntimeException('Não há combinações suficientes de nomes fictícios para concluir o lote.');
+            }
+            $usados = $usadosTemporarios;
+            $bairro = $bairros ? $bairros[random_int(0, count($bairros) - 1)] : '';
+            $dadosEncarregado = [
+                'tipo' => 'encarregado',
+                'nome' => $nomeEncarregado,
+                'parentesco' => $parentesco,
+                'telefone' => autopreenchimento_gerador_telefone(false),
+                'telefone_alt' => random_int(0, 1) ? autopreenchimento_gerador_telefone(true) : '',
+                'morada' => 'Morada fictícia, casa ' . random_int(1, 99),
+                'bairro_nome' => $bairro,
+                'origem' => 'gerado',
+            ];
+            $idEncarregado = autopreenchimento_gerador_inserir($pdo, $dadosEncarregado, $utilizadorId);
+            $ids[] = $idEncarregado;
+            $quantidadeEncarregados++;
+            foreach ($nomesCriancas as $indiceCrianca => $nomeCrianca) {
+                $dadosCrianca = [
+                    'tipo' => 'crianca',
+                    'nome' => $nomeCrianca,
+                    'data_nascimento' => autopreenchimento_gerador_data_nascimento(),
+                    'sexo' => $sexosCriancas[$indiceCrianca],
+                    'encarregado_perfil_id' => $idEncarregado,
+                    'origem' => 'gerado',
+                ];
+                $ids[] = autopreenchimento_gerador_inserir($pdo, $dadosCrianca, $utilizadorId);
+                $quantidadeCriancas++;
+            }
+        }
+        $contagens = [
+            'familias' => $familias,
+            'encarregados' => $quantidadeEncarregados,
+            'criancas' => $quantidadeCriancas,
+            'perfis' => count($ids),
+        ];
+        registrar_auditoria(
+            $pdo,
+            'perfis_demo',
+            0,
+            'gerar_familias',
+            'lote',
+            null,
+            json_encode($contagens, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            $utilizadorId
+        );
+        if ($propriaTransacao) $pdo->commit();
+        $contagens['ids'] = $ids;
+        return $contagens;
+    } catch (Throwable $erro) {
+        if ($propriaTransacao && $pdo->inTransaction()) $pdo->rollBack();
+        throw $erro;
+    }
 }
 
 function autopreenchimento_csv_analisar($conteudo, PDO $pdo) {

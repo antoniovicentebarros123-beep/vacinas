@@ -69,9 +69,9 @@ function estado_f(PDO $pdo, $id) {
     $stmt->execute([(int) $id]);
     return $stmt->fetch();
 }
-function agenda_f(PDO $pdo, $criancaId, array $vacinas, $estado = 'em_atendimento') {
-    $stmt = $pdo->prepare('INSERT INTO atendimentos (crianca_id, estado, atendido_por_id, iniciado_em) VALUES (?, ?, 1, NOW())');
-    $stmt->execute([(int) $criancaId, $estado]);
+function agenda_f(PDO $pdo, $criancaId, array $vacinas, $estado, $atendidoPorId) {
+    $stmt = $pdo->prepare('INSERT INTO atendimentos (crianca_id, estado, atendido_por_id, iniciado_em) VALUES (?, ?, ?, NOW())');
+    $stmt->execute([(int) $criancaId, $estado, (int) $atendidoPorId]);
     $id = (int) $pdo->lastInsertId();
     $stmt = $pdo->prepare('INSERT INTO atendimento_vacinas (atendimento_id, vacina_id) VALUES (?, ?)');
     foreach ($vacinas as $vacina) $stmt->execute([$id, (int) $vacina]);
@@ -142,7 +142,7 @@ try {
     $vazio = $criarLote(1, $marcador . 'VAZIO', date('Y-m-d', strtotime('+30 days')), 0);
     $ultima = $criarLote(1, $marcador . 'ULTIMA', date('Y-m-d', strtotime('+40 days')), 1);
 
-    $atendimentos[1] = agenda_f($pdo, $criancas[1], [1]);
+    $atendimentos[1] = agenda_f($pdo, $criancas[1], [1], 'em_atendimento', $utilizadores['enf']['id']);
     $resposta = pedido_http_teste($base . '/vacinacao_form.php?atendimento_id=' . $atendimentos[1], $cookies['enf']);
     verificar_teste($resposta['status'] === 200, 'enfermeiro abre formulário de vacinação', $falhas, $total);
     verificar_teste(strpos($resposta['corpo'], $marcador . 'FEFO') < strpos($resposta['corpo'], $marcador . 'TARDE'), 'lote que expira primeiro é sugerido', $falhas, $total);
@@ -173,11 +173,11 @@ try {
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM stock_movimentos WHERE lote_id = ? AND tipo = 'saida_vacinacao' AND vacinacao_id = ?");
     $stmt->execute([$fefo, $vacinacao['id']]);
     verificar_teste((int) $stmt->fetchColumn() === 1, 'saída de uma dose fica ligada à vacinação', $falhas, $total);
-    $atendimentos[3] = agenda_f($pdo, $criancas[1], [1]);
+    $atendimentos[3] = agenda_f($pdo, $criancas[1], [1], 'em_atendimento', $utilizadores['enf']['id']);
     $resposta = posto_f($base, $cookies['enf'], $atendimentos[3], 1, 1, 1, $fefo);
     verificar_teste(strpos($resposta['cabecalhos'], 'vacinacao.php') !== false && saldo_f($pdo, $fefo) === 4, 'segunda dose válida da mesma criança é recusada', $falhas, $total);
 
-    $atendimentos[2] = agenda_f($pdo, $criancas[2], [1, 2]);
+    $atendimentos[2] = agenda_f($pdo, $criancas[2], [1, 2], 'em_atendimento', $utilizadores['enf']['id']);
     $resposta = posto_f($base, $cookies['enf'], $atendimentos[2], 1, 1, 1, $tarde);
     verificar_teste(strpos($resposta['cabecalhos'], 'crianca_detalhe.php') !== false && estado_f($pdo, $atendimentos[2])['estado'] === 'em_atendimento', 'primeira vacina de atendimento múltiplo mantém atendimento em curso', $falhas, $total);
     $resposta = posto_f($base, $cookies['enf'], $atendimentos[2], 2, 2, 0, $outra);
@@ -227,8 +227,8 @@ try {
     $resposta = pedido_http_teste($base . '/crianca_detalhe.php?id=' . $criancaAnulada, $cookies['sto']);
     verificar_teste($resposta['status'] === 403, 'responsável de stock não consulta ficha clínica', $falhas, $total);
 
-    $atendimentos[5] = agenda_f($pdo, $criancas[5], [1]);
-    $atendimentos[6] = agenda_f($pdo, $criancas[6], [1]);
+    $atendimentos[5] = agenda_f($pdo, $criancas[5], [1], 'em_atendimento', $utilizadores['enf']['id']);
+    $atendimentos[6] = agenda_f($pdo, $criancas[6], [1], 'em_atendimento', $utilizadores['enf']['id']);
     $token1 = csrf_do_html(pedido_http_teste($base . '/vacinacao_form.php?atendimento_id=' . $atendimentos[5], $cookies['enf'])['corpo']);
     $token2 = csrf_do_html(pedido_http_teste($base . '/vacinacao_form.php?atendimento_id=' . $atendimentos[6], $cookies['enf2'])['corpo']);
     $dadosComum = ['origem' => 'posto', 'vacina_id' => 1, 'calendario_id' => 1, 'numero_dose' => 1, 'lote_id' => $ultima, 'local_anatomico' => '', 'reacoes' => '', 'observacoes' => ''];

@@ -7,6 +7,8 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const script = fs.readFileSync(path.join(root, 'public', 'assets', 'js', 'autopreenchimento.js'), 'utf8');
+const gestao = fs.readFileSync(path.join(root, 'public', 'gestao', 'autopreenchimento.php'), 'utf8');
+const linhaPerfil = fs.readFileSync(path.join(root, 'app', 'views', 'partials', 'pesquisa_perfil_demo_linha.php'), 'utf8');
 const forms = [
     { file: 'public/crianca_form.php', type: 'crianca' },
     { file: 'public/encarregado_form.php', type: 'encarregado' }
@@ -229,6 +231,18 @@ async function exercise(type, semEncarregado = false) {
     const criancaHtml = fs.readFileSync(path.join(root, 'public', 'crianca_form.php'), 'utf8');
     verify(criancaHtml.includes('autopreenchimento-criar-encarregado') && criancaHtml.includes('encarregado.criar_editar'), 'criança: botão condicionado à permissão existente de recepção');
     await exercise('crianca', true);
+    verify(
+        gestao.includes('name="familias"')
+            && gestao.includes('name="criancas_por_familia"')
+            && gestao.includes('name="so_encarregados"')
+            && gestao.includes('name="encarregado_perfil_id"'),
+        'gestão: gerador de famílias e seleccionável de encarregado estão no markup'
+    );
+    verify(
+        linhaPerfil.includes('Sem encarregado')
+            && linhaPerfil.includes('$perfilDemo[\'tipo\'] === \'crianca\''),
+        'gestão: dados antigos sem encarregado são assinalados na listagem'
+    );
     process.stdout.write('Autopreenchimento cliente: ' + assertions + ' verificações, 0 falhas.\n');
 })().catch(function (error) {
     process.stderr.write('ERRO: ' + error.stack + '\n');
