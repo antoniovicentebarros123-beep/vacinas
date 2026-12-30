@@ -86,8 +86,6 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
     </div>
 </section>
 
-<div class="aviso-clinico" role="note">Valores clínicos por validar pela equipa clínica: o cálculo é indicativo. Regras com valor NULL são ignoradas.</div>
-
 <section class="cartao">
     <form method="GET" action="<?php echo e(url_publica() . 'faltosos.php'); ?>"
           class="barra-pesquisa"

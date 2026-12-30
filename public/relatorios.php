@@ -93,10 +93,6 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
     <?php endforeach; ?>
 </nav>
 
-<?php if ($tipo === 'faltosos'): ?>
-    <div class="aviso-clinico" role="note">Valores clínicos por validar pela equipa clínica: o cálculo é indicativo.</div>
-<?php endif; ?>
-
 <section class="cartao">
     <h2>Filtros</h2>
     <?php if ($erroFiltro !== ''): ?>

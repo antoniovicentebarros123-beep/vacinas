@@ -15,17 +15,10 @@ requer_login();
 $usuarioId = $_SESSION['utilizador_id'];
 $usuarioNome = (string) ($_SESSION['utilizador_nome'] ?? '');
 $usuarioPerfil = (string) ($_SESSION['utilizador_perfil'] ?? '');
-$loginTime = (int) ($_SESSION['ultimo_acesso'] ?? time());
-if ($loginTime <= 0) {
-    $loginTime = time();
-}
 
-// Contagens reais apresentadas no resumo e no quadro de hoje.
+// Contagens reais apresentadas no resumo.
 $totalCriancas = 0;
 $totalVacinacoes = 0;
-$aguardando = 0;
-$emAtendimento = 0;
-$concluidosHoje = 0;
 
 // Obter dados do utilizador da base de dados
 try {
@@ -54,28 +47,12 @@ try {
     );
     $stmt->execute();
     $totalVacinacoes = (int) $stmt->fetch()['total'];
-
-    $stmt = $pdo->prepare(
-        "SELECT COALESCE(SUM(a.estado = 'aguardando'), 0) AS aguardando,
-                COALESCE(SUM(a.estado = 'em_atendimento'), 0) AS em_atendimento,
-                COALESCE(SUM(a.estado = 'concluido' AND DATE(a.concluido_em) = CURDATE()), 0) AS concluidos_hoje
-         FROM atendimentos a
-         INNER JOIN criancas c ON c.id = a.crianca_id
-         WHERE c.ativo = 1 AND c.eliminado_em IS NULL"
-    );
-    $stmt->execute();
-    $resumoHoje = $stmt->fetch();
-    $aguardando = (int) $resumoHoje['aguardando'];
-    $emAtendimento = (int) $resumoHoje['em_atendimento'];
-    $concluidosHoje = (int) $resumoHoje['concluidos_hoje'];
 } catch (PDOException $e) {
     error_log("Erro ao obter dados do utilizador: " . $e->getMessage());
 }
 
 $nomePosto = nome_posto();
 $hoje = date('Y-m-d');
-$dataLogin = date('d/m/Y H:i:s', $loginTime);
-$dataLoginIso = date(DATE_ATOM, $loginTime);
 $rotulosPerfil = [
     'administrador' => 'Administrador do posto',
     'enfermeiro' => 'Enfermeiro(a)',
@@ -144,25 +121,6 @@ require __DIR__ . '/../app/views/partials/head.php';
                 <p><?php echo e(formatar_data_pt($hoje)); ?></p>
             </section>
 
-            <section class="faixa-hoje" aria-labelledby="titulo-hoje">
-                <h2 id="titulo-hoje">Hoje no posto</h2>
-                <div class="indicador-grande">
-                    <strong><?php echo e($aguardando); ?></strong>
-                    <span>Aguardando</span>
-                    <em>Na fila atual</em>
-                </div>
-                <div class="indicador-grande">
-                    <strong><?php echo e($emAtendimento); ?></strong>
-                    <span>Em atendimento</span>
-                    <em>Atendimentos em curso</em>
-                </div>
-                <div class="indicador-grande">
-                    <strong><?php echo e($concluidosHoje); ?></strong>
-                    <span>Concluídos</span>
-                    <em>Concluídos hoje</em>
-                </div>
-            </section>
-
             <section class="grelha-resumo" aria-label="Resumo">
                 <article class="cartao resumo">
                     <div class="resumo-icone"><?php echo icone('users'); ?></div>
@@ -187,11 +145,6 @@ require __DIR__ . '/../app/views/partials/head.php';
                 </article>
             </section>
 
-            <section class="cartao painel-aviso-fase">
-                <h2>Módulos operacionais</h2>
-                <p>Autenticação, crianças, atendimento, vacinação, faltosos, stock e relatórios estão disponíveis. Os valores clínicos do calendário continuam sujeitos a validação pela equipa clínica.</p>
-                <p><small>Login em: <time datetime="<?php echo e($dataLoginIso); ?>" data-login-date><?php echo e($dataLogin); ?></time></small></p>
-            </section>
         </main>
     </div>
 </div>

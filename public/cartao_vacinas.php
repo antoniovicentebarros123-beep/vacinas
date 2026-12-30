@@ -167,7 +167,7 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
                             <td><?php echo e(data_pt_simples($dose['data_prevista'])); ?></td>
                             <td><?php echo e($dose['vacina_nome']); ?></td>
                             <td><?php echo e($dose['numero_dose']); ?></td>
-                            <td>Por fazer<?php echo $dose['validar_clinica'] ? ' · validar clinicamente' : ''; ?></td>
+                            <td>Por fazer</td>
                             <td>—</td>
                             <td>—</td>
                             <td>—</td>

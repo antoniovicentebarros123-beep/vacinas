@@ -246,7 +246,7 @@ try {
     $nomeEscapado = htmlspecialchars($nomes[1], ENT_QUOTES, 'UTF-8');
     verificar_teste(strpos($resposta['corpo'], $nomeEscapado) !== false && strpos($resposta['corpo'], 'Telefone, SMS, WhatsApp') !== false, 'faltosos agrupa os três canais de contacto', $falhas, $total);
     verificar_teste(strpos($resposta['corpo'], $nomes[3]) === false, 'criança sem dose em atraso não entra no relatório', $falhas, $total);
-    verificar_teste(strpos($resposta['corpo'], 'Contacto eliminado H') === false && strpos($resposta['corpo'], 'Valores clínicos por validar pela equipa clínica') !== false, 'contacto eliminado é excluído e aviso clínico permanece', $falhas, $total);
+    verificar_teste(strpos($resposta['corpo'], 'Contacto eliminado H') === false && strpos($resposta['corpo'], 'Valores clínicos por validar pela equipa clínica') === false, 'contacto eliminado é excluído e aviso de validação clínica removido', $falhas, $total);
     $csv = pedido_http_teste($base . '/relatorios.csv.php?tipo=faltosos&data_inicio=' . $dataHoje . '&data_fim=' . $dataHoje, $cookies['enf']);
     verificar_teste(strpos($csv['corpo'], 'Telefone, SMS, WhatsApp') !== false && strpos($csv['corpo'], $nomes[1]) !== false, 'CSV de faltosos inclui criança e canais', $falhas, $total);
 
@@ -279,20 +279,9 @@ try {
     $resposta = pedido_http_teste($base . '/cartao_vacinas.php?id=' . $criancas[4], $cookies['adm']);
     verificar_teste($resposta['status'] === 404, '2.ª via não abre criança eliminada', $falhas, $total);
 
-    $stmt = $pdo->query(
-        "SELECT COALESCE(SUM(a.estado = 'aguardando'), 0) AS aguardando,
-                COALESCE(SUM(a.estado = 'em_atendimento'), 0) AS em_atendimento,
-                COALESCE(SUM(a.estado = 'concluido' AND DATE(a.concluido_em) = CURDATE()), 0) AS concluidos
-         FROM atendimentos a
-         INNER JOIN criancas c ON c.id = a.crianca_id
-         WHERE c.ativo = 1 AND c.eliminado_em IS NULL"
-    );
-    $esperadoPainel = $stmt->fetch();
     $resposta = pedido_http_teste($base . '/painel.php', $cookies['adm']);
-    preg_match('/<section class="faixa-hoje".*?<\/section>/s', $resposta['corpo'], $faixa);
-    preg_match_all('/<strong>(\d+)<\/strong>/', $faixa[0] ?? '', $valores);
-    verificar_teste($resposta['status'] === 200 && array_map('intval', $valores[1] ?? []) === [(int) $esperadoPainel['aguardando'], (int) $esperadoPainel['em_atendimento'], (int) $esperadoPainel['concluidos']], 'painel mostra contagens reais de hoje', $falhas, $total);
-    verificar_teste(strpos($resposta['corpo'], 'Cálculo ainda não disponível') === false && strpos($resposta['corpo'], 'Em desenvolvimento') === false, 'painel não mostra cálculos nem módulos em desenvolvimento', $falhas, $total);
+    verificar_teste($resposta['status'] === 200 && strpos($resposta['corpo'], 'Hoje no posto') === false && strpos($resposta['corpo'], 'faixa-hoje') === false, 'painel não apresenta a faixa Hoje no posto', $falhas, $total);
+    verificar_teste(strpos($resposta['corpo'], 'Cálculo ainda não disponível') === false && strpos($resposta['corpo'], 'Em desenvolvimento') === false && strpos($resposta['corpo'], 'Módulos operacionais') === false, 'painel não mostra cartões removidos nem módulos em desenvolvimento', $falhas, $total);
     verificar_teste(strpos($resposta['corpo'], 'relatorios.php') !== false && sem_inline_h($resposta['corpo']), 'menu do painel liga relatórios e não tem inline', $falhas, $total);
 
     $resposta = pedido_http_teste($base . '/relatorios.php?tipo=stock', $cookies['sto']);

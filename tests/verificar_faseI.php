@@ -958,7 +958,7 @@ try {
     verificar_teste($resposta['status'] === 200 && strpos($resposta['corpo'], 'Consulta apenas') !== false && strpos($resposta['corpo'], 'Novo lote') === false, 'enfermeiro consulta stock sem ações de escrita', $falhas, $total);
 
     $resposta = pedido_http_teste($base . '/faltosos.php?estado=todos&q=' . rawurlencode($sufixo), $cookies['rec']);
-    verificar_teste($resposta['status'] === 200 && strpos($resposta['corpo'], $nomeCrianca4) !== false && strpos($resposta['corpo'], 'Valores clínicos por validar pela equipa clínica') !== false, 'faltosos lista crianças demo com aviso clínico', $falhas, $total);
+    verificar_teste($resposta['status'] === 200 && strpos($resposta['corpo'], $nomeCrianca4) !== false && strpos($resposta['corpo'], 'Valores clínicos por validar pela equipa clínica') === false, 'faltosos lista crianças demo sem aviso de validação clínica', $falhas, $total);
     $resposta = pedido_http_teste($base . '/faltoso_detalhe.php?id=' . $ids['crianca4'], $cookies['rec']);
     verificar_teste($resposta['status'] === 200 && strpos($resposta['corpo'], 'Sem resposta (demo)') !== false && strpos($resposta['corpo'], 'Encarregado contactado (demo)') !== false, 'detalhe de faltoso mostra contactos demo', $falhas, $total);
 
@@ -998,19 +998,9 @@ try {
         "SELECT COUNT(*) AS vacinacoes FROM vacinacoes vc INNER JOIN criancas c ON c.id = vc.crianca_id WHERE c.ativo = TRUE AND c.eliminado_em IS NULL"
     );
     $esperadoVacinacoes = (int) $stmt->fetch()['vacinacoes'];
-    $stmt = $pdo->query(
-        "SELECT COALESCE(SUM(a.estado = 'aguardando'),0) AS aguardando,
-                COALESCE(SUM(a.estado = 'em_atendimento'),0) AS em_atendimento,
-                COALESCE(SUM(a.estado = 'concluido' AND DATE(a.concluido_em) = CURDATE()),0) AS concluidos
-         FROM atendimentos a INNER JOIN criancas c ON c.id = a.crianca_id
-         WHERE c.ativo = TRUE AND c.eliminado_em IS NULL"
-    );
-    $esperadoHoje = $stmt->fetch();
     $resposta = pedido_http_teste($base . '/painel.php', $cookies['adm']);
-    preg_match('/<section class="faixa-hoje".*?<\/section>/s', $resposta['corpo'], $faixa);
-    preg_match_all('/<strong>(\d+)<\/strong>/', $faixa[0] ?? '', $valores);
     preg_match_all('/<article class="cartao resumo">.*?<strong>(\d+)<\/strong>/s', $resposta['corpo'], $resumos);
-    verificar_teste(array_map('intval', $valores[1] ?? []) === [(int) $esperadoHoje['aguardando'], (int) $esperadoHoje['em_atendimento'], (int) $esperadoHoje['concluidos']], 'painel mostra hoje valores reais com dados demo', $falhas, $total);
+    verificar_teste($resposta['status'] === 200 && strpos($resposta['corpo'], 'Hoje no posto') === false && strpos($resposta['corpo'], 'faixa-hoje') === false, 'painel não apresenta a faixa Hoje no posto', $falhas, $total);
     verificar_teste(array_map('intval', $resumos[1] ?? []) === [$esperadoCriancas, $esperadoVacinacoes], 'painel mostra contagens reais de crianças e vacinações', $falhas, $total);
     verificar_teste(strpos($resposta['corpo'], 'Cálculo ainda não disponível') === false, 'painel não contém cálculo pendente', $falhas, $total);
     verificar_teste(strpos($resposta['cabecalhos'], "Content-Security-Policy: default-src 'self'") !== false, 'painel mantém CSP default-src self', $falhas, $total);

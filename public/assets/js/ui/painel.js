@@ -73,7 +73,6 @@ export async function desenharPainel(raiz, { bd, sessao, aoSair }) {
   const nCriancas = criancas.filter((c) => !c.eliminado_em).length;
 
   const hoje = new Date().toLocaleDateString('pt-AO', { weekday: 'long', day: 'numeric', month: 'long' });
-  const calculoIndisponivel = h('em', {}, 'Cálculo ainda não disponível');
 
   const conteudo = h('main', { classe: 'conteudo', id: 'conteudo', tabindex: '-1' },
     h('section', { classe: 'painel-saudacao' },
@@ -81,11 +80,6 @@ export async function desenharPainel(raiz, { bd, sessao, aoSair }) {
       h('p', {}, hoje)),
     pendentes > 0 && h('div', { classe: 'mensagem mensagem-aviso', role: 'status' },
       `Há ${pendentes} ${pendentes === 1 ? 'registo' : 'registos'} por enviar. Estão guardados neste computador: não limpe os dados do navegador até serem enviados.`),
-    h('section', { classe: 'faixa-hoje', 'aria-labelledby': 'titulo-hoje' },
-      h('h2', { id: 'titulo-hoje' }, 'Hoje no posto'),
-      h('div', { classe: 'indicador-grande' }, h('strong', {}, '—'), h('span', {}, 'Crianças esperadas hoje'), calculoIndisponivel.cloneNode(true)),
-      h('div', { classe: 'indicador-grande' }, h('strong', {}, '—'), h('span', {}, 'Em atraso'), calculoIndisponivel.cloneNode(true)),
-      h('div', { classe: 'indicador-grande' }, h('strong', {}, '—'), h('span', {}, 'Faltosas'), calculoIndisponivel.cloneNode(true))),
     h('section', { classe: 'grelha-resumo', 'aria-label': 'Resumo' },
       h('article', { classe: 'cartao resumo' }, h('div', { classe: 'resumo-icone' }, icone('users')),
         h('div', {}, h('strong', {}, String(nCriancas)), h('p', {}, 'Crianças registadas neste computador'))),

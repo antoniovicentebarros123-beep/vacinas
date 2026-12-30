@@ -22,8 +22,6 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
     <div><h1>Vacinação</h1><p>Registe as doses em atendimentos em curso. O lote sugerido é o que expira primeiro entre os válidos e com saldo.</p></div>
 </section>
 
-<div class="aviso-clinico" role="note">Os valores clínicos do calendário continuam sujeitos a validação pela equipa clínica. A aplicação não inventa intervalos ou idades mínimas.</div>
-
 <section class="cartao">
     <h2>Atendimentos em curso</h2>
     <?php if (!$atendimentos): ?>

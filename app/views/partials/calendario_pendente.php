@@ -30,7 +30,6 @@ foreach ($calendario as $linhaCalendario) {
                         <?php else: ?>
                             Elegível segundo os valores registados.
                         <?php endif; ?>
-                        <?php if ($pendente['validar_clinica']): ?><br><small>Valores clínicos por validar pela equipa clínica.</small><?php endif; ?>
                     </td>
                 </tr>
             <?php endforeach; ?></tbody>

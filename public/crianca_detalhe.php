@@ -96,7 +96,6 @@ require __DIR__ . '/../app/views/partials/modulo_inicio.php';
 <?php $podeAnular = can(perfil_atual(), 'vacinacao.anular'); ?>
 <?php require __DIR__ . '/../app/views/partials/historico_vacinacao.php'; ?>
 
-<div class="aviso-clinico" role="note">Valores clínicos por validar pela equipa clínica: o cálculo é indicativo. Regras com valor NULL são ignoradas.</div>
 <?php require __DIR__ . '/../app/views/partials/calendario_pendente.php'; ?>
 
 <?php if (can(perfil_atual(), 'crianca.eliminar') && (int) $crianca['ativo'] === 1 && $crianca['eliminado_em'] === null): ?>
